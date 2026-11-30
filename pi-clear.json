@@ -6,7 +6,7 @@
     "agent/intercom/config.json",
     "agent/tool-policy.json",
     "agent/subagent.json",
-    "agent/web-search.json"
+    "agent/webtools.json"
   ],
   "packageDirs": [
     "agent/npm",

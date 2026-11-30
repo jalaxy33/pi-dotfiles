@@ -1,0 +1,13 @@
+{
+  "exposure": "codemode",
+  "search": {
+    "engines": ["firecrawl", "tavily", "deepseek"],
+    "auto": false
+  },
+  "fetch": {
+    "fallbacks": ["jina", "firecrawl"]
+  },
+  "ssrf": {
+    "allowRanges": ["198.18.0.0/15"]
+  }
+}

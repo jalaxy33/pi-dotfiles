@@ -1,21 +1,29 @@
 {
   "defaultProvider": "deepseek",
   "defaultModel": "deepseek-flash",
-  "defaultTools": ["+grep", "+find", "+codemode"],
+  "defaultTools": [
+    "+grep",
+    "+find",
+    "+codemode"
+  ],
   "packages": [
     "npm:pi-model-inherit",
     "npm:pi-private-models",
     "npm:@jalaxy33/pi-tmux-subagent",
     "npm:@jalaxy33/pi-permit",
-    "npm:pi-web-access",
     "npm:pi-markdown-preview",
     "npm:pi-context-view",
     "npm:pi-tps-meter",
-    "npm:pi-intercom"
+    "npm:pi-intercom",
+    "npm:@jalaxy33/pi-webtools"
   ],
   "defaultThinkingLevel": "high",
-  "skills": ["!~/.agents/skills/**"],
-  "npmCommand": ["bun"],
+  "skills": [
+    "!~/.agents/skills/**"
+  ],
+  "npmCommand": [
+    "bun"
+  ],
   "defaultProjectTrust": "always",
   "theme": "dark"
 }
