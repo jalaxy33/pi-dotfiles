@@ -1,0 +1,303 @@
+#!/usr/bin/env node
+"use strict";
+
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const readline = require("node:readline");
+
+const CONFIG_NAME = "pi-clear.json";
+
+// Kept whatever pi-clear.json says. Losing one of these either stops pi from
+// starting or loses data git cannot bring back, so the list is not editable.
+const CRITICAL = [
+	".git",
+	".githooks",
+	".gitignore",
+	CONFIG_NAME,
+	"bin",
+	"agent/.gitignore",
+	"agent/bin",
+	"agent/settings.json",
+	"agent/models.json",
+	"agent/models.private.json",
+	"agent/models-store.json",
+	"agent/auth.json",
+	"agent/keybindings.json",
+	"agent/mcp.json",
+	"agent/AGENTS.md",
+	"agent/SYSTEM.md",
+	"agent/APPEND_SYSTEM.md",
+	"agent/extensions",
+	"agent/skills",
+	"agent/prompts",
+	"agent/themes",
+];
+
+class UsageError extends Error {}
+
+function fail(message) {
+	throw new UsageError(message);
+}
+
+function usage() {
+	return `Usage: pi-clear [options]
+
+Remove everything under the pi config directory that is not on the keep list.
+The keep list is <pi-dir>/${CONFIG_NAME}; a directory entry keeps its whole
+subtree, and "packageDirs" are kept unless --all is given.
+
+Options:
+  --all           also remove installed packages (packageDirs in ${CONFIG_NAME})
+  --dry-run       list what would be removed, delete nothing
+  -y, --yes       delete without asking
+  --pi-dir DIR    config directory to clean (default: $PI_DIR, then ~/.pi)
+  -h, --help      show this help
+
+Exit status:
+  0  done, dry run, or cancelled
+  1  failure or bad usage
+`;
+}
+
+function parseArgs(argv) {
+	const opts = { all: false, dryRun: false, yes: false, piDir: undefined, help: false };
+	for (let i = 0; i < argv.length; i++) {
+		const arg = argv[i];
+		if (arg === "-h" || arg === "--help") opts.help = true;
+		else if (arg === "--all") opts.all = true;
+		else if (arg === "--dry-run") opts.dryRun = true;
+		else if (arg === "-y" || arg === "--yes") opts.yes = true;
+		else if (arg === "--pi-dir") {
+			if (i + 1 >= argv.length) fail("--pi-dir needs a directory");
+			opts.piDir = argv[++i];
+		} else if (arg.startsWith("--pi-dir=")) {
+			opts.piDir = arg.slice("--pi-dir=".length);
+			if (!opts.piDir) fail("--pi-dir needs a directory");
+		} else fail(`unknown argument '${arg}'. Use --help.`);
+	}
+	return opts;
+}
+
+function expandHome(value) {
+	if (value === "~") return os.homedir();
+	if (value.startsWith("~/")) return path.join(os.homedir(), value.slice(2));
+	return value;
+}
+
+function toRel(root, entry, where) {
+	if (typeof entry !== "string") fail(`${where}: every entry must be a string`);
+	const value = entry.trim();
+	if (!value) fail(`${where}: empty path`);
+	const abs = path.resolve(root, expandHome(value));
+	const rel = path.relative(root, abs);
+	if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) fail(`${where}: '${entry}' must point inside ${root}`);
+	return rel.split(path.sep).join("/");
+}
+
+function isDirectory(target) {
+	try {
+		return fs.lstatSync(target).isDirectory();
+	} catch {
+		return false;
+	}
+}
+
+function resolveRoot(input) {
+	const abs = path.resolve(expandHome(input));
+	if (!fs.existsSync(abs)) fail(`not found: ${abs}`);
+	const real = fs.realpathSync(abs);
+	if (!isDirectory(real)) fail(`not a directory: ${real}`);
+	if (real === path.parse(real).root) fail(`refusing to clear the filesystem root: ${real}`);
+	const home = fs.realpathSync(os.homedir());
+	if (real === home) fail(`refusing to clear the home directory: ${real}`);
+	if (home.startsWith(real + path.sep)) fail(`refusing to clear ${real}: it contains the home directory`);
+	return real;
+}
+
+function parseList(value, field, root, configPath) {
+	if (value === undefined) return [];
+	if (!Array.isArray(value)) fail(`${configPath}: '${field}' must be an array of paths`);
+	return value.map((entry) => toRel(root, entry, `${configPath} (${field})`));
+}
+
+function loadKeep(root, all) {
+	const configPath = path.join(root, CONFIG_NAME);
+	if (!fs.existsSync(configPath)) fail(`missing ${configPath}; refusing to clear ${root}`);
+	let data;
+	try {
+		data = JSON.parse(fs.readFileSync(configPath, "utf8"));
+	} catch (error) {
+		fail(`${configPath}: ${error.message}`);
+	}
+	if (typeof data !== "object" || data === null || Array.isArray(data)) fail(`${configPath}: expected an object`);
+	for (const key of Object.keys(data)) {
+		if (key !== "keep" && key !== "packageDirs") fail(`${configPath}: unknown key '${key}'`);
+	}
+	const userKeep = parseList(data.keep, "keep", root, configPath);
+	const packageDirs = parseList(data.packageDirs, "packageDirs", root, configPath);
+	const keep = new Set([...CRITICAL, ...userKeep]);
+	if (!all) for (const dir of packageDirs) keep.add(dir);
+	// packageDirs may legitimately be absent (fresh install, or after --all).
+	const missing = userKeep.filter((rel) => !fs.existsSync(path.join(root, rel)));
+	return { configPath, keep, packageDirs, missing, userCount: userKeep.length };
+}
+
+// Directories that must survive because something inside them is kept.
+function neededDirs(keep) {
+	const dirs = new Set();
+	for (const rel of keep) {
+		let parent = rel;
+		while (parent.includes("/")) {
+			parent = parent.slice(0, parent.lastIndexOf("/"));
+			dirs.add(parent);
+		}
+	}
+	return dirs;
+}
+
+// A kept directory is skipped whole; a directory holding kept paths is walked;
+// everything else becomes one removal item so the report stays readable.
+function findRemovals(root, keep, needed) {
+	const items = [];
+	const walk = (dir) => {
+		for (const name of fs.readdirSync(dir).sort()) {
+			const full = path.join(dir, name);
+			const rel = path.relative(root, full).split(path.sep).join("/");
+			if (keep.has(rel)) continue;
+			if (needed.has(rel)) {
+				if (!isDirectory(full)) fail(`${rel} must be a directory to hold a kept path`);
+				walk(full);
+				continue;
+			}
+			items.push(full);
+		}
+	};
+	walk(root);
+	return items;
+}
+
+function sizeOf(target) {
+	let stat;
+	try {
+		stat = fs.lstatSync(target);
+	} catch {
+		return 0;
+	}
+	if (stat.isSymbolicLink()) return 0;
+	if (!stat.isDirectory()) return stat.size;
+	let total = 0;
+	let names;
+	try {
+		names = fs.readdirSync(target);
+	} catch {
+		return 0;
+	}
+	for (const name of names) total += sizeOf(path.join(target, name));
+	return total;
+}
+
+function humanSize(bytes) {
+	const units = ["B", "KB", "MB", "GB", "TB"];
+	let value = bytes;
+	let unit = 0;
+	while (value >= 1024 && unit < units.length - 1) {
+		value /= 1024;
+		unit++;
+	}
+	return unit === 0 ? `${value} B` : `${value.toFixed(1)} ${units[unit]}`;
+}
+
+function remove(target) {
+	if (isDirectory(target)) fs.rmSync(target, { recursive: true, force: true });
+	else fs.unlinkSync(target);
+}
+
+function ask(question) {
+	return new Promise((resolve) => {
+		const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+		rl.question(question, (answer) => {
+			rl.close();
+			resolve(/^y(es)?$/i.test(answer.trim()));
+		});
+	});
+}
+
+function paint(text, code, enabled) {
+	return enabled ? `\u001b[${code}m${text}\u001b[0m` : text;
+}
+
+function keepParts(opts, config) {
+	const parts = [`${CRITICAL.length} built-in`, `${config.userCount} config`];
+	if (!opts.all && config.packageDirs.length > 0) parts.push(`${config.packageDirs.length} packages`);
+	return parts;
+}
+
+async function main() {
+	const opts = parseArgs(process.argv.slice(2));
+	if (opts.help) {
+		process.stdout.write(usage());
+		return;
+	}
+
+	const requested = opts.piDir || process.env.PI_DIR || path.join(os.homedir(), ".pi");
+	const root = resolveRoot(requested);
+	const config = loadKeep(root, opts.all);
+	const removals = findRemovals(root, config.keep, neededDirs(config.keep));
+
+	const color = process.stdout.isTTY && !process.env.NO_COLOR;
+	const red = (text) => paint(text, 31, color);
+	const dim = (text) => paint(text, 2, color);
+
+	console.log(`pi-clear: ${root}`);
+	console.log(`  config: ${config.configPath}`);
+	console.log(`  keep:   ${config.keep.size} paths (${keepParts(opts, config).join(", ")})`);
+	if (config.packageDirs.length > 0) {
+		const names = config.packageDirs.join(" ");
+		console.log(opts.all ? `  packages: ${red(names)} (--all)` : `  packages: ${names} (kept, --all removes)`);
+	}
+	if (config.missing.length > 0) console.log(`  missing (ignored): ${dim(config.missing.join(" "))}`);
+
+	if (removals.length === 0) {
+		console.log("  nothing to remove.");
+		return;
+	}
+
+	let total = 0;
+	const lines = removals.map((full) => {
+		const rel = path.relative(root, full).split(path.sep).join("/");
+		const suffix = isDirectory(full) ? "/" : "";
+		const size = sizeOf(full);
+		total += size;
+		return { rel, suffix, size };
+	});
+	const width = Math.max(...lines.map((line) => line.rel.length + line.suffix.length));
+
+	console.log(`  remove: ${red(`${removals.length} item(s), ${humanSize(total)}`)}`);
+	for (const line of lines) {
+		const label = red((line.rel + line.suffix).padEnd(width));
+		console.log(`    ${label}  ${dim(humanSize(line.size))}`);
+	}
+
+	if (opts.dryRun) {
+		console.log(dim("dry run, nothing deleted."));
+		return;
+	}
+
+	if (!opts.yes) {
+		if (!process.stdin.isTTY) fail("no terminal to confirm; use -y");
+		if (!(await ask(`Delete ${removals.length} item(s)? (y/N): `))) {
+			console.log("Cancelled.");
+			return;
+		}
+	}
+
+	for (const full of removals) remove(full);
+	console.log(`Deleted ${removals.length} item(s)`);
+}
+
+main().catch((error) => {
+	if (error instanceof UsageError) console.error(`pi-clear: error: ${error.message}`);
+	else console.error(`pi-clear: error: ${error.stack || error.message}`);
+	process.exit(1);
+});

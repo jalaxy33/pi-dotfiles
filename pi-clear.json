@@ -1,0 +1,15 @@
+{
+  "keep": [
+    "README.md",
+    "LICENSE",
+    "agent/.env",
+    "agent/intercom/config.json",
+    "agent/tool-policy.json",
+    "agent/subagent.json",
+    "agent/web-search.json"
+  ],
+  "packageDirs": [
+    "agent/npm",
+    "agent/git"
+  ]
+}

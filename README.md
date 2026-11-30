@@ -2,6 +2,13 @@
 
 Personal configuration and settings for [Pi Coding Agent](https://pi.dev/).
 
+## Requirements
+
+- [pi](https://pi.dev/)
+- [bun](https://bun.sh) — the package installer pi uses (`npmCommand` in `agent/settings.json`)
+- [tmux](https://github.com/tmux/tmux) — `pi-tmux-subagent`
+- [pandoc](https://pandoc.org/installing.html), any Chromium-based browser, [mermaid-cli](https://github.com/mermaid-js/mermaid-cli) — `pi-markdown-preview`
+
 ## Usage
 
 1. (Optional) Backup existing `.pi` config folder:
@@ -47,12 +54,16 @@ Personal configuration and settings for [Pi Coding Agent](https://pi.dev/).
 
    `.githooks/commit-msg` rejects vague or sprawling subjects.
 
-## Requirements
+### Extra Commands
 
-- [pi](https://pi.dev/)
-- [bun](https://bun.sh) — the package installer pi uses (`npmCommand` in `agent/settings.json`)
-- [tmux](https://github.com/tmux/tmux) — `pi-tmux-subagent`
-- [pandoc](https://pandoc.org/installing.html), any Chromium-based browser, [mermaid-cli](https://github.com/mermaid-js/mermaid-cli) — `pi-markdown-preview`
+- `pi-clear`: remove everything under `~/.pi` that `pi-clear.json` does not
+  list.
+
+  ```
+  $HOME/.pi/bin/pi-clear            # clean caches, state and sessions
+  $HOME/.pi/bin/pi-clear --dry-run  # list what would be removed
+  $HOME/.pi/bin/pi-clear --all      # also remove agent/npm and agent/git
+  ```
 
 ## Design Philosophy
 
