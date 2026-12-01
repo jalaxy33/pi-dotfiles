@@ -6,6 +6,15 @@
   "fetch": {
     "backends": ["local", "jina", "firecrawl"]
   },
+  "repos": {
+    "mirrors": {
+      "github.com": [
+        "https://gh-proxy.org/{{url}}",
+        "https://v4.gh-proxy.org/{{url}}",
+        "https://ghfast.top/{{url}}"
+      ]
+    }
+  },
   "network": {
     "ssrf": {
       "allowRanges": ["198.18.0.0/15"]
