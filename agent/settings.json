@@ -7,16 +7,16 @@
     "npm:pi-private-models",
     "npm:@jalaxy33/pi-tmux-subagent",
     "npm:@jalaxy33/pi-permit",
+    "npm:@jalaxy33/pi-webtools",
     "npm:pi-markdown-preview",
     "npm:pi-context-view",
     "npm:pi-tps-meter",
-    "npm:pi-intercom",
-    "npm:@jalaxy33/pi-webtools"
+    "npm:pi-intercom"
   ],
   "defaultThinkingLevel": "high",
   "skills": ["!~/.agents/skills/**"],
   "npmCommand": ["bun"],
   "defaultProjectTrust": "always",
-  "hideThinkingBlock": true,
+  "hideThinkingBlock": false,
   "theme": "light/dark"
 }
