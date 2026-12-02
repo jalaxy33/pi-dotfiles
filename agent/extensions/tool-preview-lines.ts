@@ -1,15 +1,19 @@
 // Collapsed tool blocks show PREVIEW_LINES lines instead of Pi's per-tool defaults
-// (grep 15, find 20, ls 20, write 10, tools without a renderer 10; read, edit,
-// bash and codemode keep their own layout). Built-in renderers are wrapped, not
+// (grep 15, find 20, ls 20, write 10, tools without a renderer 10; read and edit
+// keep their own layout). Long bash and powershell commands and long write contents
+// stop at CALL_PREVIEW_LINES in the call block. Built-in renderers are wrapped, not
 // replaced, so highlighting, truncation warnings and the expand hint stay intact.
 import { Container, Text, getCapabilities, imageFallback, type Component } from "@earendil-works/pi-tui";
 import type { ExtensionAPI, Theme, ToolRendererResolver, ToolRenderers } from "@earendil-works/pi-coding-agent";
 
 const PREVIEW_LINES = 5;
+const CALL_PREVIEW_LINES = 3;
 
-// Pi keeps one renderer state object per tool row; reused Text keeps redraws cheap.
+// Pi keeps one renderer state object per tool row, shared by both slots; reused
+// components keep redraws cheap, so each slot remembers its own.
 interface PreviewState {
-	inner?: Component;
+	result?: Component;
+	call?: Component;
 }
 
 interface HintContext {
@@ -52,13 +56,13 @@ function wrapResult(builtin: NonNullable<ToolRenderers["renderResult"]>): NonNul
 	return (result, options, theme, context) => {
 		const state = context.state as PreviewState;
 		const render = (target: typeof result, expanded: boolean) =>
-			builtin(target, { ...options, expanded }, theme, { ...context, expanded, lastComponent: state.inner });
+			builtin(target, { ...options, expanded }, theme, { ...context, expanded, lastComponent: state.result });
 
 		const text = textOf(result);
 		const total = countLines(text);
 		if (options.expanded || total <= PREVIEW_LINES) {
 			const inner = render(result, options.expanded);
-			state.inner = inner;
+			state.result = inner;
 			return inner;
 		}
 
@@ -66,7 +70,7 @@ function wrapResult(builtin: NonNullable<ToolRenderers["renderResult"]>): NonNul
 		// no duplicate hint, and the original colours and warnings survive.
 		const preview = text.split("\n").slice(0, PREVIEW_LINES).join("\n");
 		const inner = render({ ...result, content: previewContent(result.content, preview) }, true);
-		state.inner = inner;
+		state.result = inner;
 		return withHint(inner, new Text(hintLine(theme, context, total - PREVIEW_LINES), 0, 0));
 	};
 }
@@ -75,12 +79,12 @@ function wrapWriteCall(builtin: NonNullable<ToolRenderers["renderCall"]>): NonNu
 	return (args, theme, context) => {
 		const state = context.state as PreviewState;
 		const render = (target: typeof args, expanded: boolean) =>
-			builtin(target, theme, { ...context, expanded, lastComponent: state.inner });
+			builtin(target, theme, { ...context, expanded, lastComponent: state.call });
 
 		const content = (args as { content?: unknown }).content;
 		if (typeof content !== "string" || context.expanded) {
 			const inner = render(args, context.expanded);
-			state.inner = inner;
+			state.call = inner;
 			return inner;
 		}
 
@@ -89,15 +93,41 @@ function wrapWriteCall(builtin: NonNullable<ToolRenderers["renderCall"]>): NonNu
 		const total = countLines(normalized);
 		if (total <= PREVIEW_LINES) {
 			const inner = render(args, false);
-			state.inner = inner;
+			state.call = inner;
 			return inner;
 		}
 
 		// The preview lives in the call block: shorten the content and let the built-in
 		// highlight it as expanded, then add the hint it would have drawn.
 		const inner = render({ ...args, content: lines.slice(0, PREVIEW_LINES).join("\n") }, true);
-		state.inner = inner;
+		state.call = inner;
 		return withHint(inner, new Text(hintLine(theme, context, total - PREVIEW_LINES, total), 0, 0));
+	};
+}
+
+// A shell command grows the call block by one line per line, and the built-in shell
+// renderer always draws all of them. Only the first lines are drawn until the row
+// is expanded.
+function wrapCommandCall(builtin: NonNullable<ToolRenderers["renderCall"]>): NonNullable<ToolRenderers["renderCall"]> {
+	return (args, theme, context) => {
+		const state = context.state as PreviewState;
+		const render = (target: typeof args, expanded: boolean) =>
+			builtin(target, theme, { ...context, expanded, lastComponent: state.call });
+
+		const command = (args as { command?: unknown }).command;
+		const total = typeof command === "string" ? countLines(command.replace(/\r/g, "")) : 0;
+		if (typeof command !== "string" || context.expanded || total <= CALL_PREVIEW_LINES) {
+			const inner = render(args, context.expanded);
+			state.call = inner;
+			return inner;
+		}
+
+		// Hand the built-in a shortened command as if the row were expanded, so it
+		// draws no hint of its own and the hint below is the only one.
+		const preview = command.replace(/\r/g, "").split("\n").slice(0, CALL_PREVIEW_LINES).join("\n");
+		const inner = render({ ...args, command: preview }, true);
+		state.call = inner;
+		return withHint(inner, new Text(hintLine(theme, context, total - CALL_PREVIEW_LINES), 0, 0));
 	};
 }
 
@@ -117,9 +147,9 @@ function fallbackRenderers(): ToolRenderers {
 				body.push(hintLine(theme, context, hidden));
 			}
 
-			const component = state.inner instanceof Text ? state.inner : new Text("", 0, 0);
+			const component = state.result instanceof Text ? state.result : new Text("", 0, 0);
 			component.setText(body.join("\n"));
-			state.inner = component;
+			state.result = component;
 			return component;
 		},
 	};
@@ -136,17 +166,21 @@ function imagePlaceholders(content: Array<{ type: string; mimeType?: string }>, 
 }
 
 const RESULT_PREVIEWS = new Set(["grep", "find", "ls"]);
+const COMMAND_CALL_PREVIEWS = new Set(["bash", "powershell"]);
 
 const resolveRenderers: ToolRendererResolver = (toolName, next) => {
-	const base = next();
+	let base = next();
 	if (!base) {
 		return fallbackRenderers();
 	}
 	if (RESULT_PREVIEWS.has(toolName) && base.renderResult) {
-		return { ...base, renderResult: wrapResult(base.renderResult) };
+		base = { ...base, renderResult: wrapResult(base.renderResult) };
 	}
 	if (toolName === "write" && base.renderCall) {
-		return { ...base, renderCall: wrapWriteCall(base.renderCall) };
+		base = { ...base, renderCall: wrapWriteCall(base.renderCall) };
+	}
+	if (COMMAND_CALL_PREVIEWS.has(toolName) && base.renderCall) {
+		base = { ...base, renderCall: wrapCommandCall(base.renderCall) };
 	}
 	return base;
 };
