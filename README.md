@@ -31,22 +31,7 @@ Personal configuration and settings for [Pi Coding Agent](https://pi.dev/).
 
     </details>
 
-3. (Optional) If you want to use the same [skills I'm using](https://github.com/jalaxy33/skills-using):
-
-   ```sh
-   # (optional) backup $HOME/.agents
-   mv $HOME/.agents $HOME/.agents-bak
-
-   # clone skills repo
-   git clone https://github.com/jalaxy33/skills-using $HOME/.agents
-
-   # update skills to latest
-   npx skills update -g
-   ```
-
-   Skills in `$HOME/.agents/skills/` are not auto-loaded; use `pi --skill <path>` when needed.
-
-4. (Only if you maintain this repo) Enable the commit message hook:
+3. (Only if you maintain this repo) Enable the commit message hook:
 
    ```sh
    git config core.hooksPath .githooks
@@ -59,7 +44,7 @@ Personal configuration and settings for [Pi Coding Agent](https://pi.dev/).
 - `pi-clear`: remove everything under `~/.pi` that `pi-clear.json` does not
   list.
 
-  ```
+  ```text
   $HOME/.pi/bin/pi-clear            # clean caches, state and sessions
   $HOME/.pi/bin/pi-clear --dry-run  # list what would be removed
   $HOME/.pi/bin/pi-clear --all      # also remove agent/npm and agent/git
@@ -72,7 +57,6 @@ Personal configuration and settings for [Pi Coding Agent](https://pi.dev/).
 - **Fit my workflow, not for everyone** — solve real needs, not chase universality
 - **Restrained yet flexible safety** — guard only irreversible operations (git push, delete), no noisy prompts
 - **Avoid unnecessary global context** — whatever a task doesn't need stays out of the prompt:
-  - `$HOME/.agents/skills/` are not auto-loaded, passed in with `pi --skill` when a task needs them
   - low-frequency tools stay undeclared and are called from `codemode` scripts
 
 ### Deliberately Unused
