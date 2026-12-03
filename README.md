@@ -89,13 +89,13 @@ Personal configuration and settings for [Pi Coding Agent](https://pi.dev/).
 | -- | -- |
 | [pi-webtools](https://github.com/jalaxy33/pi-webtools) | Web search and page, document, and repository fetching |
 | [pi-tmux-subagent](https://github.com/jalaxy33/pi-tmux-subagent) | Observable persistent subagents in tmux, each with its own Pi session (fork of [badlogic/pi-subagent](https://github.com/badlogic/pi-subagent); requires: [tmux](https://github.com/tmux/tmux)) |
-| [pi-intercom](https://github.com/nicobailon/pi-intercom) | Session-to-session messaging between local pi sessions |
+| [pi-p2p](https://github.com/jalaxy33/pi-p2p) | Session-to-session messaging on one machine or across machines over tcp+token or ssh |
 
 ### Safety
 
 | Extension | Description |
 | -- | -- |
-| [pi-permit](https://github.com/jalaxy33/pi-permit) | Permission gate for commands, protected paths and paths outside the workspace |
+| [pi-permission](https://github.com/jalaxy33/pi-permission) | Permission gate for commands, paths and paths outside the workspace: run, ask or block |
 
 ### Context
 
