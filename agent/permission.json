@@ -9,13 +9,31 @@
         "id": "inline-python",
         "program": "python*",
         "anyFlag": ["-c", "-"],
-        "reason": "runs code the gate cannot read: batch edits belong in codemode"
+        "reason": "inline code is blocked: for a batch edit call the codemode tool and use tools.grep then tools.edit or tools.write; for one file use the edit tool"
+      },
+      {
+        "id": "sed-inplace",
+        "program": "sed",
+        "argvRegex": "(^|\\s)(--in-place|-i)",
+        "reason": "in-place rewriting is blocked: for a batch edit call the codemode tool and use tools.grep then tools.edit or tools.write; for one file use the edit tool"
+      },
+      {
+        "id": "perl-inplace",
+        "program": ["perl", "perl5"],
+        "argvRegex": "(^|\\s)(--in-place|-[a-zA-Z]*i)",
+        "reason": "in-place rewriting is blocked: for a batch edit call the codemode tool and use tools.grep then tools.edit or tools.write; for one file use the edit tool"
+      },
+      {
+        "id": "awk-inplace",
+        "program": ["awk", "gawk", "mawk", "nawk"],
+        "argvRegex": "(^|\\s)-i",
+        "reason": "in-place rewriting is blocked: for a batch edit call the codemode tool and use tools.grep then tools.edit or tools.write; for one file use the edit tool"
       },
       {
         "id": "inline-node",
         "program": ["node", "nodejs", "bun"],
         "anyFlag": ["-e", "--eval", "-p", "--print"],
-        "reason": "runs code the gate cannot read: batch edits belong in codemode"
+        "reason": "inline code is blocked: for a batch edit call the codemode tool and use tools.grep then tools.edit or tools.write; for one file use the edit tool"
       }
     ]
   }
