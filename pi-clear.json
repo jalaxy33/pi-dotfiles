@@ -9,8 +9,5 @@
     "agent/permission.json",
     "agent/p2p.json"
   ],
-  "packageDirs": [
-    "agent/npm",
-    "agent/git"
-  ]
+  "packageDirs": ["agent/npm", "agent/git"]
 }
