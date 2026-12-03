@@ -2,5 +2,21 @@
   "preset": "paranoid",
   "outsideCwd": {
     "mode": "allow"
+  },
+  "commands": {
+    "deny": [
+      {
+        "id": "inline-python",
+        "program": "python*",
+        "anyFlag": ["-c", "-"],
+        "reason": "runs code the gate cannot read: batch edits belong in codemode"
+      },
+      {
+        "id": "inline-node",
+        "program": ["node", "nodejs", "bun"],
+        "anyFlag": ["-e", "--eval", "-p", "--print"],
+        "reason": "runs code the gate cannot read: batch edits belong in codemode"
+      }
+    ]
   }
 }
