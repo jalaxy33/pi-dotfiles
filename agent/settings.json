@@ -17,6 +17,6 @@
   "skills": ["!~/.agents/skills/**"],
   "npmCommand": ["bun"],
   "defaultProjectTrust": "always",
-  "hideThinkingBlock": false,
+  "hideThinkingBlock": true,
   "theme": "light/dark"
 }
