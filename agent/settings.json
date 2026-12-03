@@ -5,13 +5,13 @@
   "packages": [
     "npm:pi-model-inherit",
     "npm:pi-private-models",
+    "npm:@jalaxy33/pi-permission",
     "npm:@jalaxy33/pi-tmux-subagent",
-    "npm:@jalaxy33/pi-permit",
     "npm:@jalaxy33/pi-webtools",
+    "npm:@jalaxy33/pi-p2p",
     "npm:pi-markdown-preview",
     "npm:pi-context-view",
-    "npm:pi-tps-meter",
-    "npm:pi-intercom"
+    "npm:pi-tps-meter"
   ],
   "defaultThinkingLevel": "high",
   "skills": ["!~/.agents/skills/**"],

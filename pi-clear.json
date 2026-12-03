@@ -3,10 +3,11 @@
     "README.md",
     "LICENSE",
     "agent/.env",
-    "agent/intercom/config.json",
     "agent/tool-policy.json",
     "agent/subagent.json",
-    "agent/webtools.json"
+    "agent/webtools.json",
+    "agent/permission.json",
+    "agent/p2p.json"
   ],
   "packageDirs": [
     "agent/npm",

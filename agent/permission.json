@@ -1,0 +1,6 @@
+{
+  "preset": "paranoid",
+  "outsideCwd": {
+    "mode": "allow"
+  }
+}

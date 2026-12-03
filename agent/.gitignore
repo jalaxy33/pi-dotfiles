@@ -3,11 +3,8 @@
 /sessions
 /logs
 /skills
-/fff
-/intercom/*
-!/intercom/config.json
-/pi-web-access
 /subagents
+/p2p
 /*-cache*
 /*_cache*
 
