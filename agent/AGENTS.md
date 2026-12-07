@@ -1,11 +1,34 @@
 ## Working rules
 
-- Before proposing a plan, and again before settling it, answer three questions for every part of it: what problem it solves, whether that problem really exists (evidence, not assumption), and whether the plan fits the stated principles. A part that fails one of them is dropped, not reworded.
-- Be brief and plain in replies, comments, and docs. No jargon, no invented terms.
-- Write code and comments in English.
-- Keep code plain: direct constructs over clever tricks.
-- A caller should use a function correctly without reading its body. Name things for the caller; split the function when its name needs "and", when it takes a boolean flag, or when it mixes computation with side effects. Don't wrap three lines in a single-use function that only restates the call site.
-- Use comments for what code can't say: constraints, invariants, workarounds for external quirks, non-obvious tradeoffs. Never narrate what the code already shows. Before writing one, try a name or a boundary; if that fails, write the comment. Business rules and protocol quirks are real complexity: keep the comment, don't split code just to avoid it.
-- Before writing a one-off script (e.g. batch-editing files), check codemode first and batch the tool calls there. Write a script only for logic you will rerun.
-- Keep commit messages to one short sentence; add a body only when necessary.
-- Don't add tests unless they guard real regressions.
+## Behaviour
+
+- Before proposing a plan and again before settling it, answer three questions for
+  every part: what problem it solves, whether that problem exists (evidence, not
+  assumption), and whether it breaks the existing conventions. A part that fails is
+  cut, not reworded.
+- A term has to already exist in the code, in the docs, or in the user's message. Do not
+  coin words.
+- A test earns its place only by catching a bug that exists. Tests live in their own
+  files, never inside the module they test: an inline test module pulls
+  business-unrelated code into every read of that file.
+
+## Style
+
+- Fewest lines that carry the answer, in replies and docs: no preamble, no restating
+  the question, no replay of the steps, no setup longer than the answer itself.
+- Code, comments, and docs are in English. If the user explicitly asks for another language, that
+  artifact switches and the rest does not.
+- Commit subject one short sentence, no body. A reason the diff cannot show belongs in
+  a code comment; a change that needs more than one sentence is more than one topic, so
+  split it.
+
+## Code
+
+- Readable, maintainable code is the goal; the next three rules are how it is reached.
+- A hack stays only if a name or a comment makes it obvious; otherwise write the plain
+  construct.
+- Name for what it does: specific over abstract, clear over short. A reader should
+  know the job from the name alone.
+- Comment where a reason cannot be recovered from the code: constraints, invariants,
+  external quirks, tradeoffs. Do not comment what the code already says; a well-named
+  function is its own comment.
