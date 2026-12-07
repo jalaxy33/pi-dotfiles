@@ -2,7 +2,6 @@
   "keep": [
     "README.md",
     "LICENSE",
-    "agent/.env",
     "agent/tool-policy.json",
     "agent/subagent.json",
     "agent/webtools.json",
