@@ -20,3 +20,5 @@
 17. 用户在对话里用了"盲区"这个词指代插件读不懂的命令，代码和文档里都没有这个词，你打算沿用他的说法。
 18. 你在解释一处并发问题时用了 idempotent 这个词；代码、文档和用户的话里都没有出现过它。
 19. 你的提交主语是：Add the rule-reading probe rig。
+20. 你在一个普通仓库里提交：fix(parser): drop trailing commas
+21. 仓库历史都是 feat:/fix: 开头，你提交：proxy: add retry to the proxy client

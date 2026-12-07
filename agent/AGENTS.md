@@ -19,8 +19,9 @@
   the question, no replay of the steps, no setup longer than the answer itself.
 - Code, comments, and docs are in English. If the user explicitly asks for another language, that
   artifact switches and the rest does not.
-- Commit subject `<scope>: <verb> <what changed>`, 72 characters or less, no body. The
-  scope is the directory or package the change touches. A reason the diff cannot show
+- Commit subject `<scope>: <verb> <what changed>`, 72 characters or less, no body, in
+  every repository regardless of its history. The scope is the single word before the
+  colon: the directory or package the change touches. A reason the diff cannot show
   belongs in a code comment; a change that needs more than one sentence is more than one
   topic, so split it.
 
