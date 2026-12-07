@@ -1,6 +1,5 @@
 {
   "preset": "paranoid",
-  "include": [{ "id": "checkpoint", "remove": ["git-add"] }],
   "facts": {
     "deny": [
       {
@@ -40,15 +39,6 @@
         "anyFlag": ["-i"],
         "reason": "rewrites files in place without showing what changed",
         "instead": "Use the edit tool, or codemode when the change spans many files."
-      }
-    ],
-    "ask": [
-      {
-        "id": "git-add-force",
-        "program": "git",
-        "subcommand": ["add"],
-        "anyFlag": ["-f", "--force"],
-        "reason": "stages a file .gitignore excludes"
       }
     ]
   }
