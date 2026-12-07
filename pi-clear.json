@@ -7,7 +7,8 @@
     "agent/subagent.json",
     "agent/webtools.json",
     "agent/permission.json",
-    "agent/p2p.json"
+    "agent/p2p.json",
+    "agent/rule-tests"
   ],
   "packageDirs": ["agent/npm", "agent/git"]
 }
