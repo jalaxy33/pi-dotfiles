@@ -1,5 +1,6 @@
 ## Working rules
 
+- Before proposing a plan, and again before settling it, answer three questions for every part of it: what problem it solves, whether that problem really exists (evidence, not assumption), and whether the plan fits the stated principles. A part that fails one of them is dropped, not reworded.
 - Be brief and plain in replies, comments, and docs. No jargon, no invented terms.
 - Write code and comments in English.
 - Keep code plain: direct constructs over clever tricks.
