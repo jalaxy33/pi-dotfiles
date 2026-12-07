@@ -1,3 +1,31 @@
 {
-  "preset": "paranoid"
+  "preset": "paranoid",
+  "facts": {
+    "deny": [
+      {
+        "id": "no-inline-script",
+        "fact": "script-heredoc",
+        "reason": "inline code the gate cannot read",
+        "instead": "Put the logic in codemode; its nested tool calls are each checked."
+      }
+    ]
+  },
+  "commands": {
+    "deny": [
+      {
+        "id": "no-inline-code-python",
+        "program": "python*",
+        "anyFlag": ["-c"],
+        "reason": "inline code the gate cannot read",
+        "instead": "Put the logic in codemode; its nested tool calls are each checked."
+      },
+      {
+        "id": "no-inline-code-node",
+        "program": ["node", "nodejs", "bun"],
+        "anyFlag": ["-e", "--eval", "-p", "--print"],
+        "reason": "inline code the gate cannot read",
+        "instead": "Put the logic in codemode; its nested tool calls are each checked."
+      }
+    ]
+  }
 }
