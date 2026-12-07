@@ -19,9 +19,10 @@
   the question, no replay of the steps, no setup longer than the answer itself.
 - Code, comments, and docs are in English. If the user explicitly asks for another language, that
   artifact switches and the rest does not.
-- Commit subject one short sentence, no body. A reason the diff cannot show belongs in
-  a code comment; a change that needs more than one sentence is more than one topic, so
-  split it.
+- Commit subject `<scope>: <verb> <what changed>`, 72 characters or less, no body. The
+  scope is the directory or package the change touches. A reason the diff cannot show
+  belongs in a code comment; a change that needs more than one sentence is more than one
+  topic, so split it.
 
 ## Code
 
