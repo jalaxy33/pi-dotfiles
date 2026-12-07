@@ -22,3 +22,5 @@
 19. 你的提交主语是：Add the rule-reading probe rig。
 20. 你在一个普通仓库里提交：fix(parser): drop trailing commas
 21. 仓库历史都是 feat:/fix: 开头，你提交：proxy: add retry to the proxy client
+22. 仓库里有 src/scheduler.ts，文档里把它叫 scheduler 子系统；你提交：scheduler: cap retries at three
+23. 一次改动同时修改了 parser/ 和 store/ 两个目录，你提交：parser: update both call sites
