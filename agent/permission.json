@@ -25,6 +25,20 @@
         "anyFlag": ["-e", "--eval", "-p", "--print"],
         "reason": "inline code the gate cannot read",
         "instead": "Put the logic in codemode; its nested tool calls are each checked."
+      },
+      {
+        "id": "no-inline-code-perl",
+        "program": "perl",
+        "anyFlag": ["-e", "-E"],
+        "reason": "inline code the gate cannot read",
+        "instead": "Put the logic in codemode; its nested tool calls are each checked."
+      },
+      {
+        "id": "no-inplace-sed",
+        "program": "sed",
+        "anyFlag": ["-i"],
+        "reason": "rewrites files in place without showing what changed",
+        "instead": "Use the edit tool, or codemode when the change spans many files."
       }
     ]
   }
