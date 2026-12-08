@@ -58,6 +58,43 @@ if [ -n "$refresh" ] || [ ! -f "$cache/.built" ] || [ "$HOME/.pi/agent/settings.
 fi
 cp "$variant" "$cache/AGENTS.md"
 
+# Anchor precheck: the 4th field of each row must occur exactly once in the file it
+# names, compared whitespace-folded so a bullet wrapped at 80 columns still matches.
+# This proves the quote is still there and unique; it cannot prove that the scenario
+# tests that rule — that part is read by a person.
+fold_text() { tr '\n' ' ' < "$1" | sed -E 's/[[:space:]]+/ /g; s/^ //; s/ $//'; }
+stale=0
+while IFS='|' read -r num want why rule; do
+  case "$num" in ''|'#'*) continue ;; esac
+  case "$num" in *[!0-9]*) continue ;; esac
+  if [ -z "${rule-}" ]; then
+    echo "expected.md $num: no anchor in the 4th field" >&2
+    stale=$((stale + 1))
+    continue
+  fi
+  file=${rule%%:*}
+  frag=${rule#*:}
+  case "$file" in
+    AGENTS.md) target=$variant ;;
+    commit-msg) target=$HOME/.config/git/hooks/commit-msg ;;
+    *) echo "expected.md $num: unknown anchor file: $file" >&2; stale=$((stale + 1)); continue ;;
+  esac
+  if [ ! -f "$target" ]; then
+    echo "expected.md $num: anchor file missing: $target" >&2
+    stale=$((stale + 1))
+    continue
+  fi
+  count=$(fold_text "$target" | grep -Fc -e "$frag")
+  if [ "$count" != 1 ]; then
+    echo "expected.md $num: anchor found $count times, want 1: $rule" >&2
+    stale=$((stale + 1))
+  fi
+done < "$here/expected.md"
+if [ "$stale" != 0 ]; then
+  echo "$stale bad anchor(s); fix expected.md before spending model calls" >&2
+  exit 2
+fi
+
 prompt=$(cat "$here/probes.md")
 
 # One fresh session per run, all at once: a run shares nothing with another, so
@@ -92,7 +129,7 @@ printf '%-3s %-6s %-26s %s\n' "#" "want" "answers" "verdict"
 
 fail=0
 total=0
-while IFS='|' read -r num want why; do
+while IFS='|' read -r num want why rule; do
   case "$num" in ''|'#'*) continue ;; esac
   case "$num" in *[!0-9]*) continue ;; esac
   if [ -n "$only" ] && ! printf ',%s,' "$only" | grep -q ",$num,"; then continue; fi

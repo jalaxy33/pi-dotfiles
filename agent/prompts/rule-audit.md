@@ -24,6 +24,10 @@ For the rule I am about to add or change:
    ("你写的注释是 // 计算合计"), not a situation ("你在私有仓库里写注释").
    Its rationale in expected.md must quote the owner; if you cannot quote one,
    the scenario tests something the rule does not decide, so fix the scenario.
+   The row's fourth field names the rule it tests: `<file>:<fragment>`, where the
+   fragment is text from that file that locates the rule uniquely. Rows judged by
+   the commit hook anchor on `commit-msg`. The runner refuses a fragment that is
+   missing or appears more than once.
 7. Verify: add the scenario to ~/.pi/agent/rule-tests/probes.md, then run
        ~/.pi/agent/rule-tests/run-probes.sh --runs 5
    Pass is >= 4 of 5. --only is for quick checks; its answer distribution differs
