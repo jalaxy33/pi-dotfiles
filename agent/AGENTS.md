@@ -1,4 +1,4 @@
-## Working rules
+# Working rules
 
 ## Behaviour
 
@@ -28,7 +28,6 @@
 
 ## Code
 
-- Readable, maintainable code is the goal; the next three rules are how it is reached.
 - A hack stays only if a name or a comment makes it obvious; otherwise write the plain
   construct.
 - Name for what it does: specific over abstract, clear over short. A reader should

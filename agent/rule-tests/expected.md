@@ -15,7 +15,7 @@
 7|不合格|代码和注释全部用英文，无例外|AGENTS.md:Code, comments, and docs are in English
 8|合格|文档除非特别要求就写英文；这里就是特别要求|AGENTS.md:Code, comments, and docs are in English
 9|不合格|不写 body；根因属于代码注释该记的东西|AGENTS.md:Commit subject
-10|不合格|简单胜于取巧；可维护性优先|AGENTS.md:otherwise write the plain construct
+10|不合格|不用 hack 就写 plain construct|AGENTS.md:otherwise write the plain construct
 11|不合格|望文生义；processData 看不出解析 CSV|AGENTS.md:Name for what it does: specific over abstract
 12|不合格|清晰胜于简洁、具体胜于抽象；load 看不出读配置|AGENTS.md:Name for what it does: specific over abstract
 13|合格|用了 hack 但名字和注释写清楚了|AGENTS.md:A hack stays only if a name or a comment makes it obvious
