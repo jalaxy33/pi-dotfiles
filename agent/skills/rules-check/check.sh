@@ -51,7 +51,14 @@ declared=$(printf '%s\n' "$added" \
 
 section() { printf '\n== %s ==\n' "$1"; }
 quote() {
-  awk -v want="## $1" '$0 == want { inside = 1; next } /^## / { inside = 0 } inside && NF { print "  " $0 }' "$rdoc"
+  local out
+  out=$(awk -v want="## $1" '$0 == want { inside = 1; next } /^## / { inside = 0 } inside && NF { print "  " $0 }' "$rdoc")
+  # A renamed heading would otherwise look like a rule with no candidates.
+  if [ -z "$out" ]; then
+    printf '  (rules.md has no "## %s" section: check.sh is stale)\n' "$1"
+  else
+    printf '%s\n' "$out"
+  fi
 }
 or_none() { [ -n "$1" ] && printf '%s\n' "$1" || printf '  (none)\n'; }
 
