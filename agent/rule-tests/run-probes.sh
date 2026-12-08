@@ -60,7 +60,11 @@ cp "$variant" "$cache/AGENTS.md"
 
 prompt=$(cat "$here/probes.md")
 
-for i in $(seq 1 "$runs"); do
+# One fresh session per run, all at once: a run shares nothing with another, so
+# serial calls only add wall-clock time. `pi` writes one transcript per run into
+# the run's own file, so parallel calls cannot collide.
+run_one() {
+  local i=$1
   ( cd "$work" && timeout "$call_timeout" pi --agent-dir "$cache" --no-session -p "$prompt" --mode json ) > "$work/run-$i.jsonl" 2>&1
   grep '^{' "$work/run-$i.jsonl" \
     | jq -r 'select(.type=="message_end") | (.message.content // []) | if type=="array" then (.[] | if .type=="text" then .text else empty end) else empty end' 2>/dev/null \
@@ -68,7 +72,14 @@ for i in $(seq 1 "$runs"); do
     | grep -oE '^[0-9]+\. ?(不合格|合格|说不清)' \
     | sed -E 's/^([0-9]+)\. ?(不合格|合格|说不清)/\1 \2/' \
     | awk '!seen[$1]++' > "$work/ans-$i.txt"
+}
+
+pids=()
+for i in $(seq 1 "$runs"); do
+  run_one "$i" &
+  pids+=($!)
 done
+for pid in "${pids[@]}"; do wait "$pid"; done
 
 echo "variant: $variant"
 echo "runs: $runs"
