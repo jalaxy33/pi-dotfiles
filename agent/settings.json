@@ -17,5 +17,6 @@
   "npmCommand": ["bun"],
   "defaultProjectTrust": "always",
   "hideThinkingBlock": true,
-  "theme": "light/dark"
+  "theme": "light/dark",
+  "skills": ["skills"]
 }
