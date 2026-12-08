@@ -12,7 +12,6 @@ const CONFIG_NAME = "pi-clear.json";
 // starting or loses data git cannot bring back, so the list is not editable.
 const CRITICAL = [
 	".git",
-	".githooks",
 	".gitignore",
 	CONFIG_NAME,
 	"bin",

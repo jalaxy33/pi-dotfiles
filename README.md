@@ -31,14 +31,6 @@ Personal configuration and settings for [Pi Coding Agent](https://pi.dev/).
 
     </details>
 
-3. (Only if you maintain this repo) Enable the commit message hook:
-
-   ```sh
-   git config core.hooksPath .githooks
-   ```
-
-   `.githooks/commit-msg` rejects vague or sprawling subjects.
-
 ### Extra Commands
 
 - `pi-clear`: remove everything under `~/.pi` that `pi-clear.json` does not
