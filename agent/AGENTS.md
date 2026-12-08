@@ -4,8 +4,9 @@
 
 - Before proposing a plan and again before settling it, answer three questions for
   every part: what problem it solves, whether that problem exists (evidence, not
-  assumption), and whether it breaks the existing conventions. A part that fails is
-  cut, not reworded.
+  assumption), and what it breaks beyond what it was asked to change — an existing
+  convention, a default, a document, a config someone else wrote. A part that fails
+  is cut, not reworded.
 - A term has to come from somewhere the reader can check: the code, the docs, the
   user's message, or the field's common vocabulary. Do not coin a name; if the thing
   has none, describe it.
