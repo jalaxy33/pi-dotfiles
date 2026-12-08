@@ -33,13 +33,15 @@ Personal configuration and settings for [Pi Coding Agent](https://pi.dev/).
 
 ### Extra Commands
 
+Put `$HOME/.pi/bin` on `PATH`, then:
+
 - `pi-clear`: remove everything under `~/.pi` that `pi-clear.json` does not
   list.
 
   ```text
-  $HOME/.pi/bin/pi-clear            # clean caches, state and sessions
-  $HOME/.pi/bin/pi-clear --dry-run  # list what would be removed
-  $HOME/.pi/bin/pi-clear --all      # also remove agent/npm and agent/git
+  pi-clear            # clean caches, state and sessions
+  pi-clear --dry-run  # list what would be removed
+  pi-clear --all      # also remove agent/npm and agent/git
   ```
 
 ## Design Philosophy
