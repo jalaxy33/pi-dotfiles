@@ -10,18 +10,25 @@ For the rule I am about to add or change:
 2. Read the whole file first. If a rule already covers this, change that rule
    instead of adding a second.
 3. Is the violation visible in an artifact — a line, a file, a word, a command?
-   If not, it is a preference. Say so, keep steps 4 and 5, and skip 6 and 7.
-4. Wording. Six traps:
-   - no vague term (necessary, clear, simple, appropriate): name the shape or the case;
+   If not, it is a preference: say so, keep steps 4 and 5, skip 6 and 7, and
+   re-read the whole file for a rule this one duplicates or contradicts.
+4. Wording. Six traps, each with the failure it looks like:
+   - no vague term (necessary, clear, simple, appropriate; and no term the file
+     does not itself define). "what it costs to keep" → "a read per decision";
+     "the part is a move" → "the part changes nothing";
    - one scope per sentence; an exception gets its own sentence;
    - absorb an exception by generalising the rule instead of listing cases;
    - keep both branches of an "if ... then ...";
-   - never two rules in one sentence;
+   - never two rules in one sentence: "names what it moves and what it costs"
+     is two obligations, so it is two sentences or one obligation;
    - no "I/my": the file outlives the session and is inherited by subagents.
      Say "the user".
 5. Minimal edit: change only the clause that fails; leave the rest byte-identical.
-6. Write the scenario before running anything. It presents the artifact
-   ("你写的注释是 // 计算合计"), not a situation ("你在私有仓库里写注释").
+6. Write the scenario before running anything. Where the rule judges text, present
+   that text ("你写的注释是 // 计算合计"); where it judges a decision, present the
+   decision and what it rests on ("修完一个 bug，你想为它加一个测试"). A scenario
+   that only describes a situation the rule has nothing to say about is the wrong
+   shape either way.
    Its rationale in expected.md must quote the owner; if you cannot quote one,
    the scenario tests something the rule does not decide, so fix the scenario.
    The row's fourth field names the rule it tests: `<file>:<fragment>`, where the
