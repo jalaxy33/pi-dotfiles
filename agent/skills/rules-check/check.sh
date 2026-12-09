@@ -68,10 +68,10 @@ or_none "$(printf '%s\n' "$added" | LC_ALL=C.UTF-8 grep -P '[\x{3040}-\x{30ff}\x
 
 section "test code outside a test file"
 quote tests
-changed=$(git status --porcelain | awk '{ print $NF }' | grep -vE '(\.test\.|\.spec\.|_test\.|/tests?/|/__tests__/)')
+changed=$(git status --porcelain | awk '{ print $NF }' | grep -vE '(\.test\.|\.spec\.|_tests?\.|(^|/)tests?(/|\.)|/__tests__/)')
 or_none "$(for f in $changed; do
   [ -f "$f" ] || continue
-  grep -nE '^[[:space:]]*(describe|it|test)(\.|\()' "$f" | sed "s|^|  $f:|"
+  grep -nE '^[[:space:]]*((describe|it|test)(\.|\()|#\[([A-Za-z0-9_:]+::)?test(\]|\())' "$f" | sed "s|^|  $f:|"
 done)"
 
 section "terms that predate nothing"

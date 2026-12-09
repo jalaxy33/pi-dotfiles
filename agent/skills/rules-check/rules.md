@@ -8,8 +8,11 @@ Code, comments, and docs are in English. If the user explicitly asks for another
 language, that artifact switches and the rest does not.
 
 ## tests
-Tests live in their own files, never inside the module they test. A test earns
-its place only by catching a bug that exists.
+- Delete throwaway verification tests before finishing.
+- Keep a test only if it guards a past bug, a non-obvious invariant, or a failure that would otherwise go unnoticed—never trivial wiring or internal details.
+- Each test must cover a distinct failure mode; combine input variations into one test instead of stacking near-duplicate tests.
+- Put tests in separate files when the public API suffices.
+- Allow inline tests only where the language's convention uses them for private access; move them to an out-of-line test file once the file's inline test block exceeds ~50 lines in total or needs fixtures, mocks, or helpers.
 
 ## terms
 A term has to come from somewhere the reader can check: the code, the docs, the
