@@ -49,7 +49,7 @@ Put `$HOME/.pi/bin` on `PATH`, then:
 ### Principles
 
 - **Fit my workflow, not for everyone** — solve real needs, not chase universality
-- **Restrained yet flexible safety** — guard only irreversible operations (git push, delete), no noisy prompts
+- **Restrained yet flexible safety** — guard irreversible operations (`git push`, bulk delete), `git commit`, and unreviewable inline scripts or in-place rewrites, without noisy prompts
 - **Avoid unnecessary global context** — whatever a task doesn't need stays out of the prompt:
   - low-frequency tools stay undeclared and are called from `codemode` scripts
 

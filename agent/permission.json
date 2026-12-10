@@ -1,4 +1,4 @@
 {
-  "preset": "paranoid",
-  "include": ["opaque", "no-inplace"]
+  "preset": "cautious",
+  "include": ["record", "opaque", "no-inplace"]
 }
