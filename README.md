@@ -44,6 +44,14 @@ Put `$HOME/.pi/bin` on `PATH`, then:
   pi-clear --all      # also remove agent/npm and agent/git
   ```
 
+- `pi-update`: run `pi update`, optionally bypassing registry mirrors in `~/.npmrc`.
+
+  ```text
+  pi-update --all                        # same as pi update --all
+  pi-update --no-mirror --all            # fetch directly from registry.npmjs.org
+  pi-update --no-mirror npm:<package>    # update one package from official npm
+  ```
+
 ## Design Philosophy
 
 ### Principles

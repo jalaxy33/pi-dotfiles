@@ -1,0 +1,67 @@
+#!/usr/bin/env node
+"use strict";
+
+const { spawnSync } = require("node:child_process");
+
+const OFFICIAL_REGISTRY = "https://registry.npmjs.org/";
+
+function usage() {
+	return `Usage: pi-update [--no-mirror] [pi update options...]
+
+Run "pi update" with optional mirror bypass. All other arguments are forwarded
+to "pi update" unchanged.
+
+Options:
+  --no-mirror  bypass ~/.npmrc registry mirrors and use ${OFFICIAL_REGISTRY}
+  -h, --help   show this help
+`;
+}
+
+function parseArgs(argv) {
+	let noMirror = false;
+	let help = false;
+	const forwarded = [];
+	for (let i = 0; i < argv.length; i++) {
+		const arg = argv[i];
+		if (arg === "--") {
+			forwarded.push(...argv.slice(i));
+			break;
+		}
+		if (arg === "--no-mirror") noMirror = true;
+		else if (arg === "-h" || arg === "--help") help = true;
+		else forwarded.push(arg);
+	}
+	return { noMirror, help, forwarded };
+}
+
+function main() {
+	const { noMirror, help, forwarded } = parseArgs(process.argv.slice(2));
+	if (help) {
+		process.stdout.write(usage());
+		return;
+	}
+
+	const env = { ...process.env };
+	if (noMirror) {
+		// Clear uppercase variant on case-sensitive platforms so npm/bun read the official registry.
+		delete env.NPM_CONFIG_REGISTRY;
+		env.npm_config_registry = OFFICIAL_REGISTRY;
+	}
+
+	const result = spawnSync("pi", ["update", ...forwarded], {
+		stdio: "inherit",
+		env,
+		shell: process.platform === "win32",
+	});
+	if (result.error) {
+		console.error(`pi-update: error: ${result.error.message}`);
+		process.exit(1);
+	}
+	if (result.signal) {
+		process.kill(process.pid, result.signal);
+		return;
+	}
+	process.exit(result.status ?? 1);
+}
+
+main();
