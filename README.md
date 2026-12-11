@@ -6,7 +6,6 @@ Personal configuration and settings for [Pi Coding Agent](https://pi.dev/).
 
 - [pi](https://pi.dev/)
 - [bun](https://bun.sh) — the package installer pi uses (`npmCommand` in `agent/settings.json`)
-- [tmux](https://github.com/tmux/tmux) — `pi-tmux-subagent`
 - [pandoc](https://pandoc.org/installing.html), any Chromium-based browser, [mermaid-cli](https://github.com/mermaid-js/mermaid-cli) — `pi-markdown-preview`
 
 ## Usage
@@ -74,7 +73,7 @@ Put `$HOME/.pi/bin` on `PATH`, then:
 | Extension | Description |
 | -- | -- |
 | [pi-webtools](https://github.com/jalaxy33/pi-webtools) | Web search and page, document, and repository fetching |
-| [pi-tmux-subagent](https://github.com/jalaxy33/pi-tmux-subagent) | Observable persistent subagents in tmux, each with its own Pi session (fork of [badlogic/pi-subagent](https://github.com/badlogic/pi-subagent); requires: [tmux](https://github.com/tmux/tmux)) |
+| [pi-subagent](https://github.com/jalaxy33/pi-subagent) | Interactive subagents without external dependencies |
 | [pi-p2p](https://github.com/jalaxy33/pi-p2p) | Session-to-session messaging on one machine or across machines over tcp+token or ssh |
 
 ### Safety

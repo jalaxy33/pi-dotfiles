@@ -1,3 +1,4 @@
 {
-  "exposure": "codemode"
+  "exposure": "codemode",
+  "defaultWaitMode": "notify"
 }

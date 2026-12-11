@@ -6,7 +6,7 @@
     "npm:pi-model-inherit",
     "npm:pi-private-models",
     "npm:@jalaxy33/pi-permission",
-    "npm:@jalaxy33/pi-tmux-subagent",
+    "npm:@jalaxy33/pi-subagent",
     "npm:@jalaxy33/pi-webtools",
     "npm:@jalaxy33/pi-p2p",
     "npm:pi-markdown-preview",
