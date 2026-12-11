@@ -14,8 +14,10 @@
     "npm:pi-tps-meter"
   ],
   "defaultThinkingLevel": "high",
+  "collapseChangelog": true,
   "npmCommand": ["bun"],
   "defaultProjectTrust": "always",
   "hideThinkingBlock": true,
-  "theme": "light/dark"
+  "theme": "light/dark",
+  "radiusIntroShown": true
 }
