@@ -18,6 +18,5 @@
   "npmCommand": ["bun"],
   "defaultProjectTrust": "always",
   "hideThinkingBlock": true,
-  "theme": "light/dark",
-  "radiusIntroShown": true
+  "theme": "light/dark"
 }
