@@ -13,7 +13,7 @@
     "npm:pi-context-view",
     "npm:pi-tps-meter"
   ],
-  "defaultThinkingLevel": "high",
+  "defaultThinkingLevel": "low",
   "collapseChangelog": true,
   "npmCommand": ["bun"],
   "defaultProjectTrust": "always",
