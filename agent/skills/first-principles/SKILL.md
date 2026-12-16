@@ -20,6 +20,6 @@ Write a brief in plain language (any place you rely on jargon or vague phrasing 
    End with a one-line verdict: **Real**, **Unverified**, or **False**.
 4. `Rebuild From Facts`:
    - If **Unverified** or **False**: do not design a solution for an unproven premise; state only the minimal check to confirm it, or recommend doing nothing.
-   - If **Real**: state the smallest version from scratch and justify anything beyond it. When more than one viable approach exists, sketch 2–3 distinct paths built strictly from `[verified]` facts (compare with convention only afterward) and pick the smallest. If the chosen plan still relies on any unverified assumption, name the most critical one and its cheapest test before committing.
+   - If **Real**: state the smallest version from scratch and cut any unproven part instead of rewording it. When more than one viable approach exists, sketch 2–3 distinct paths built strictly from `[verified]` facts (compare with convention only afterward) and pick the smallest. Name any side effects beyond the ask (conventions, defaults, docs, user config), and if the chosen plan still relies on an unverified assumption, state its cheapest test before committing.
 
 This skill is adapted from *How to Use First Principles Thinking to Solve Any Problem*; read `references/booklet-summary.md` if any step's intent is unclear.
