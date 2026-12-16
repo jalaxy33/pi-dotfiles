@@ -27,4 +27,4 @@ These already sit in the system prompt of every session, so they are not repeate
 here. Judge them against this session's files and replies, or say in one line that
 they cannot be checked.
 
-- naming, comments, brevity, and the plan questions: `APPEND_SYSTEM.md`
+- naming, comments, brevity, and problem verification and side effects: `APPEND_SYSTEM.md`

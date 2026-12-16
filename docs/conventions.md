@@ -38,11 +38,15 @@ document or is deleted.
   `For Maintainers` section. Do not duplicate `README.md` content in `docs/`.
 - Do not put repository documentation or maintenance rules in
   `agent/APPEND_SYSTEM.md`; it is the appended system prompt for every session.
+- Put checkable procedural rules in a skill under `agent/skills/` rather than
+  in `agent/APPEND_SYSTEM.md`; keep `agent/APPEND_SYSTEM.md` to short
+  session-wide defaults.
 - Keep `agent/skills/rules-check/rules.md` and
   `agent/skills/rules-check/check.sh` in sync; do not rename a section heading
   quoted by `check.sh` without updating the checker.
 - Treat `check.sh` output as candidates only; judge naming, comments, brevity,
-  and plan questions manually against `agent/APPEND_SYSTEM.md`.
+  and problem verification and side effects manually against
+  `agent/APPEND_SYSTEM.md`.
 - Record only owner-confirmed choices in `docs/deliberate-choices.md`; do not
   turn it into a preference list or changelog. When changing a setting or
   extension described there, update or remove its entry in the same change.
