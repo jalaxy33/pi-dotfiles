@@ -1,17 +1,25 @@
 ---
 name: first-principles
-description: Deconstruct a problem to its real goal and verified facts, and test whether the problem itself is real before solving it. Run before acting on a complex, stuck, costly, or assumption-driven problem.
+description: Deconstruct a task to its real goal, verified facts, and rebuilt options before planning or editing. Run by default; skip only for pure lookup/explanation or verbatim literal edits.
 ---
-Analyze and verify only. Do not edit project files or start implementation during this check. Skip this skill for routine, obvious tasks unless the user invoked it.
+Run this breakdown before proposing a plan or editing files. Whether to proceed into implementation afterward is up to the task and user request, not this skill.
 
-Produce a brief in plain language with these exact sections:
+Skip only when the entire task is:
+- lookup, reading, or explanation, or
+- an exact literal edit or single named command specified verbatim by the user (e.g. typo fix, formatting, running one known command).
 
-1. `Deconstruct & Real Goal`: break the problem into its parts, ask "why" down to the layer you can actually change, and state the real goal in one sentence without prescribing a solution.
-2. `Facts vs. Assumptions`: list the core beliefs behind the problem and tag each `[verified: <file:line | command output | user constraint>]` or `[unverified]`. Anything without direct evidence from this session—including habits, conventions, or guesses—is `[unverified]`.
-3. `Is the Problem Real?`: take the central belief the problem rests on and answer each question briefly:
+Write a brief in plain language (any place you rely on jargon or vague phrasing is not yet broken down) with these sections:
+
+1. `Deconstruct & Real Goal`: split the problem into parts, ask "why" down to the layer you can change directly, and state the real goal in one sentence without naming any solution.
+2. `Facts vs. Assumptions`: list the key beliefs behind the request and current setup; tag each `[verified: <file:line | command output | user constraint>]` or `[unverified]`, and mark real limits vs. inherited habits. Anything without direct evidence from this session is `[unverified]`.
+3. `Verify Core Assumptions`: test the 1–2 critical assumptions the task depends on:
    - How do we know this is true?
-   - Where did this belief or rule come from, and does that reason still hold?
-   - How could it be proven wrong? (Run the cheapest read-only check now; if testing requires code changes, state the minimal test and stop.)
+   - Where did this belief or rule come from (and whose incentive/context does it serve, if applicable), and does that reason still hold?
+   - What would prove it wrong? (Run the cheapest check that does not edit project files; if testing requires edits, state the minimal test.)
    - If it is not true, what would we do instead?
    End with a one-line verdict: **Real**, **Unverified**, or **False**.
-4. `From-Scratch Path`: if the verdict is **Unverified** or **False**, stop—do not design a solution for an unproven problem; state only what would confirm it or recommend doing nothing. If **Real**, ignore the initial or conventional approach and build the smallest solution strictly from the `[verified]` facts.
+4. `Rebuild From Facts`:
+   - If **Unverified** or **False**: do not design a solution for an unproven premise; state only the minimal check to confirm it, or recommend doing nothing.
+   - If **Real**: state the smallest version from scratch and justify anything beyond it. When more than one viable approach exists, sketch 2–3 distinct paths built strictly from `[verified]` facts (compare with convention only afterward) and pick the smallest. If the chosen plan still relies on any unverified assumption, name the most critical one and its cheapest test before committing.
+
+This skill is adapted from *How to Use First Principles Thinking to Solve Any Problem*; read `references/booklet-summary.md` if any step's intent is unclear.
