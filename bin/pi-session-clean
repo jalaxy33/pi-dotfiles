@@ -1,0 +1,763 @@
+#!/usr/bin/env node
+"use strict";
+
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { createRequire } = require("node:module");
+const { pathToFileURL } = require("node:url");
+
+const PI_PACKAGE = "@earendil-works/pi-coding-agent";
+
+class UsageError extends Error {}
+
+function fail(message) {
+	throw new UsageError(message);
+}
+
+function usage() {
+	return `Usage: pi-session-clean [options]
+
+Interactively select saved pi sessions to remove. Every session starts selected;
+sessions are grouped by working directory and groups start collapsed.
+
+Keys:
+  tab             fold or unfold the highlighted group
+  space           toggle the highlighted session, or the whole group
+  a               toggle all sessions
+  up/down         move; pageUp/pageDown jump
+  enter           open the yes/no confirmation
+  esc             cancel
+
+Options:
+  --dry-run       simulate removal without deleting files or directories
+  -h, --help      show this help
+
+The session directory follows pi: PI_CODING_AGENT_SESSION_DIR, then the
+sessionDir setting, then <agent-dir>/sessions. PI_CODING_AGENT_DIR selects the
+agent directory, for example a backup copy.
+
+Exit status:
+  0  done, simulated, or cancelled
+  1  failure or bad usage
+`;
+}
+
+function parseArgs(argv) {
+	const opts = { dryRun: false, help: false };
+	for (const arg of argv) {
+		if (arg === "-h" || arg === "--help") opts.help = true;
+		else if (arg === "--dry-run") opts.dryRun = true;
+		else fail(`unknown argument '${arg}'. Use --help.`);
+	}
+	return opts;
+}
+
+function findPiRoot() {
+	const names = process.platform === "win32" ? ["pi.cmd", "pi.exe", "pi"] : ["pi"];
+	for (const dir of (process.env.PATH || "").split(path.delimiter)) {
+		if (!dir) continue;
+		for (const name of names) {
+			try {
+				const real = fs.realpathSync(path.join(dir, name));
+				let current = path.dirname(real);
+				while (true) {
+					const pkgFile = path.join(current, "package.json");
+					if (fs.existsSync(pkgFile)) {
+						const pkg = JSON.parse(fs.readFileSync(pkgFile, "utf8"));
+						if (pkg.name === PI_PACKAGE) return current;
+					}
+					const parent = path.dirname(current);
+					if (parent === current) break;
+					current = parent;
+				}
+			} catch {}
+		}
+	}
+	fail(`cannot locate ${PI_PACKAGE}; ensure \`pi\` is on PATH`);
+}
+
+async function importFile(file) {
+	return import(pathToFileURL(file).href);
+}
+
+async function loadPi(piRoot) {
+	const pkg = await importFile(path.join(piRoot, "dist/index.js"));
+	// Public entry omits config paths and the theme singleton used by the interactive components.
+	const config = await importFile(path.join(piRoot, "dist/config.js"));
+	const theme = await importFile(path.join(piRoot, "dist/modes/interactive/theme/theme.js"));
+	const keybindings = await importFile(path.join(piRoot, "dist/core/keybindings.js"));
+	const requireFromPi = createRequire(path.join(piRoot, "package.json"));
+	const tuiPath = requireFromPi.resolve("@earendil-works/pi-tui");
+	const tui = await importFile(tuiPath);
+	return { pkg, config, theme, keybindings, tui };
+}
+
+function displayPath(value) {
+	const home = os.homedir();
+	if (value === home) return "~";
+	return value.startsWith(home + path.sep) ? "~" + value.slice(home.length) : value;
+}
+
+function humanSize(bytes) {
+	const units = ["B", "KB", "MB", "GB", "TB"];
+	let value = bytes;
+	let unit = 0;
+	while (value >= 1024 && unit < units.length - 1) {
+		value /= 1024;
+		unit++;
+	}
+	return unit === 0 ? `${value} B` : `${value.toFixed(1)} ${units[unit]}`;
+}
+
+function formatAge(date) {
+	const diffMs = Date.now() - date.getTime();
+	const minutes = Math.floor(diffMs / 60000);
+	if (minutes < 1) return "now";
+	if (minutes < 60) return `${minutes}m`;
+	const hours = Math.floor(diffMs / 3600000);
+	if (hours < 24) return `${hours}h`;
+	const days = Math.floor(diffMs / 86400000);
+	if (days < 7) return `${days}d`;
+	if (days < 30) return `${Math.floor(days / 7)}w`;
+	if (days < 365) return `${Math.floor(days / 30)}mo`;
+	return `${Math.floor(days / 365)}y`;
+}
+
+function composeLine(left, right, width) {
+	const rightText = truncateToWidth(right, width, "");
+	const availableLeft = Math.max(0, width - visibleWidth(rightText) - 1);
+	const leftText = truncateToWidth(left, availableLeft, "");
+	const spacing = Math.max(0, width - visibleWidth(leftText) - visibleWidth(rightText));
+	return leftText + " ".repeat(spacing) + rightText;
+}
+
+let truncateToWidth;
+let visibleWidth;
+
+const groupKey = (cwd) => `g\0${cwd}`;
+const sessionKey = (sessionPath) => `s\0${sessionPath}`;
+
+class CleanupSelector {
+	constructor({ dryRun, tui, theme, requestRender, onFinish }) {
+		this.dryRun = dryRun;
+		this.tui = tui;
+		this.theme = theme;
+		this.requestRender = requestRender;
+		this.onFinish = onFinish;
+		this.sessions = [];
+		this.deselected = new Set();
+		this.sizes = new Map();
+		this.expanded = new Set();
+		this.groups = [];
+		this.rows = [];
+		this.currentKey = undefined;
+		this.loading = true;
+		this.progress = { loaded: 0, total: 0 };
+		this.message = null;
+		this.modal = null;
+		this.loadError = null;
+		this.maxVisible = 10;
+	}
+
+	buildView(fallbackGroupCwd) {
+		const byCwd = new Map();
+		for (const session of this.sessions) {
+			const cwd = session.cwd || "(unknown directory)";
+			let group = byCwd.get(cwd);
+			if (!group) {
+				group = { cwd, sessions: [], selected: 0, latest: 0 };
+				byCwd.set(cwd, group);
+			}
+			group.sessions.push(session);
+		}
+		const groups = [...byCwd.values()];
+		for (const group of groups) {
+			group.sessions.sort((a, b) => b.modified.getTime() - a.modified.getTime());
+			group.selected = group.sessions.filter((session) => !this.deselected.has(session.path)).length;
+			group.latest = group.sessions[0]?.modified.getTime() ?? 0;
+		}
+		groups.sort((a, b) => b.latest - a.latest || a.cwd.localeCompare(b.cwd));
+		this.groups = groups;
+
+		const rows = [];
+		for (const group of groups) {
+			rows.push({ kind: "group", group, key: groupKey(group.cwd) });
+			if (!this.expanded.has(group.cwd)) continue;
+			for (const session of group.sessions) {
+				rows.push({ kind: "session", session, group, key: sessionKey(session.path) });
+			}
+		}
+		this.rows = rows;
+
+		if (rows.length === 0) {
+			this.currentKey = undefined;
+			return;
+		}
+		if (this.currentKey && rows.some((row) => row.key === this.currentKey)) return;
+		if (fallbackGroupCwd) {
+			const fallbackKey = groupKey(fallbackGroupCwd);
+			if (rows.some((row) => row.key === fallbackKey)) {
+				this.currentKey = fallbackKey;
+				return;
+			}
+		}
+		this.currentKey = rows[0].key;
+	}
+
+	currentRow() {
+		return this.rows.find((row) => row.key === this.currentKey);
+	}
+
+	currentGroupCwd() {
+		return this.currentRow()?.group.cwd;
+	}
+
+	setProgress(loaded, total) {
+		this.progress = { loaded, total };
+		this.requestRender();
+	}
+
+	setSessions(sessions) {
+		const fallbackGroup = this.currentGroupCwd();
+		this.sessions = sessions;
+		this.buildView(fallbackGroup);
+		this.requestRender();
+	}
+
+	setSizes(sizes) {
+		this.sizes = sizes;
+		this.requestRender();
+	}
+
+	finishLoading() {
+		this.loading = false;
+		this.requestRender();
+	}
+
+	setError(message) {
+		this.loading = false;
+		this.loadError = message;
+		this.requestRender();
+	}
+
+	selectedSessions() {
+		return this.sessions.filter((session) => !this.deselected.has(session.path));
+	}
+
+	selectedBytes() {
+		let total = 0;
+		for (const session of this.selectedSessions()) total += this.sizes.get(session.path) ?? 0;
+		return total;
+	}
+
+	move(delta) {
+		if (this.rows.length === 0) return;
+		const index = this.rows.findIndex((row) => row.key === this.currentKey);
+		const next = Math.max(0, Math.min(this.rows.length - 1, index + delta));
+		this.currentKey = this.rows[next].key;
+	}
+
+	toggleFold() {
+		const row = this.currentRow();
+		if (!row) return;
+		const cwd = row.group.cwd;
+		if (this.expanded.has(cwd)) {
+			this.expanded.delete(cwd);
+			if (row.kind === "session") this.currentKey = groupKey(cwd);
+		} else {
+			this.expanded.add(cwd);
+		}
+		this.buildView(cwd);
+	}
+
+	toggleAll() {
+		const allSelected = this.selectedSessions().length === this.sessions.length;
+		for (const session of this.sessions) {
+			if (allSelected) this.deselected.add(session.path);
+			else this.deselected.delete(session.path);
+		}
+		this.buildView();
+	}
+
+	toggleSelection() {
+		const row = this.currentRow();
+		if (!row) return;
+		if (row.kind === "group") {
+			const allSelected = row.group.selected === row.group.sessions.length;
+			for (const session of row.group.sessions) {
+				if (allSelected) this.deselected.add(session.path);
+				else this.deselected.delete(session.path);
+			}
+		} else if (this.deselected.has(row.session.path)) {
+			this.deselected.delete(row.session.path);
+		} else {
+			this.deselected.add(row.session.path);
+		}
+		this.buildView();
+	}
+
+	confirmSnapshot() {
+		return this.selectedSessions().map((session) => ({
+			path: session.path,
+			size: this.sizes.get(session.path) ?? 0,
+		}));
+	}
+
+	handleInput(data) {
+		const matchesKey = this.tui.matchesKey;
+		this.message = null;
+
+		if (this.modal) {
+			if (data === "y" || data === "Y") {
+				this.onFinish({ type: "confirm", sessions: this.confirmSnapshot() });
+				return;
+			}
+			if (data === "n" || data === "N" || matchesKey(data, "escape") || matchesKey(data, "ctrl+c")) {
+				this.modal = null;
+				this.requestRender();
+				return;
+			}
+			if (matchesKey(data, "left") || matchesKey(data, "right") || matchesKey(data, "up") || matchesKey(data, "down")) {
+				this.modal.choice = this.modal.choice === "yes" ? "no" : "yes";
+				this.requestRender();
+				return;
+			}
+			if (matchesKey(data, "enter")) {
+				if (this.modal.choice === "yes") this.onFinish({ type: "confirm", sessions: this.confirmSnapshot() });
+				else {
+					this.modal = null;
+					this.requestRender();
+				}
+			}
+			return;
+		}
+
+		if (matchesKey(data, "escape") || matchesKey(data, "ctrl+c")) {
+			this.onFinish({ type: "cancel" });
+			return;
+		}
+		if (matchesKey(data, "tab")) {
+			this.toggleFold();
+			this.requestRender();
+			return;
+		}
+		if (matchesKey(data, "space")) {
+			this.toggleSelection();
+			this.requestRender();
+			return;
+		}
+		if (data === "a" || data === "A") {
+			this.toggleAll();
+			this.requestRender();
+			return;
+		}
+		if (matchesKey(data, "up")) {
+			this.move(-1);
+			this.requestRender();
+			return;
+		}
+		if (matchesKey(data, "down")) {
+			this.move(1);
+			this.requestRender();
+			return;
+		}
+		if (matchesKey(data, "pageUp")) {
+			this.move(-this.maxVisible);
+			this.requestRender();
+			return;
+		}
+		if (matchesKey(data, "pageDown")) {
+			this.move(this.maxVisible);
+			this.requestRender();
+			return;
+		}
+		if (matchesKey(data, "enter")) {
+			if (this.loading) {
+				this.message = "Still loading sessions";
+				this.requestRender();
+				return;
+			}
+			if (this.loadError) return;
+			if (this.selectedSessions().length === 0) {
+				this.message = "No sessions selected";
+				this.requestRender();
+				return;
+			}
+			this.modal = { choice: "no" };
+			this.requestRender();
+		}
+	}
+
+	renderGroupRow(group, isCurrent, width) {
+		const theme = this.theme;
+		const collapsed = !this.expanded.has(group.cwd);
+		const cursor = isCurrent ? theme.fg("accent", "› ") : "  ";
+		const arrow = theme.fg("muted", collapsed ? "▶" : "▼");
+		const allSelected = group.selected === group.sessions.length;
+		const noneSelected = group.selected === 0;
+		const stateColor = allSelected ? "accent" : noneSelected ? "dim" : "warning";
+		const box = theme.fg(stateColor, allSelected ? "[x]" : noneSelected ? "[ ]" : "[•]");
+		const prefix = cursor + arrow + " " + box + " ";
+		const rightText = `${group.selected}/${group.sessions.length}`;
+		const rightWidth = visibleWidth(rightText) + 2;
+		const available = Math.max(8, width - visibleWidth(prefix) - rightWidth);
+		const pathText = truncateToWidth(displayPath(group.cwd), available, "…");
+		const label = isCurrent ? theme.bold(theme.fg(stateColor, pathText)) : theme.fg(stateColor, pathText);
+		const left = prefix + label;
+		const spacing = Math.max(1, width - visibleWidth(left) - visibleWidth(rightText));
+		let line = left + " ".repeat(spacing) + theme.fg("dim", rightText);
+		if (isCurrent) line = theme.bg("selectedBg", line);
+		return truncateToWidth(line, width);
+	}
+
+	renderSessionRow(session, isCurrent, width) {
+		const theme = this.theme;
+		const checked = !this.deselected.has(session.path);
+		const cursor = isCurrent ? theme.fg("accent", "› ") : "  ";
+		const box = checked ? theme.fg("accent", "[x]") : theme.fg("dim", "[ ]");
+		const prefix = cursor + "    " + box + " ";
+		const raw = session.firstMessage ?? "";
+		const text = raw.replace(/[\x00-\x1f\x7f]/g, " ").trim() || "(no messages)";
+		const name = session.name ? session.name.replace(/[\x00-\x1f\x7f]/g, " ").trim() : "";
+		const rightText = `${session.messageCount} ${formatAge(session.modified)}`;
+		const rightWidth = visibleWidth(rightText) + 2;
+		const available = Math.max(8, width - visibleWidth(prefix) - rightWidth);
+		const marker = name ? theme.fg("dim", `(name: ${name}) `) : "";
+		const body = checked ? text : theme.fg("muted", text);
+		const truncated = truncateToWidth(marker + body, available, "…");
+		const styled = isCurrent ? theme.bold(truncated) : truncated;
+		const left = prefix + styled;
+		const spacing = Math.max(1, width - visibleWidth(left) - visibleWidth(rightText));
+		let line = left + " ".repeat(spacing) + theme.fg(checked ? "dim" : "muted", rightText);
+		if (isCurrent) line = theme.bg("selectedBg", line);
+		return truncateToWidth(line, width);
+	}
+
+	renderHeader(width, title) {
+		const theme = this.theme;
+		const selected = this.selectedSessions().length;
+		const total = this.sessions.length;
+		let right;
+		if (this.loading) {
+			const progress = this.progress.total > 0 ? `${this.progress.loaded}/${this.progress.total}` : "...";
+			right = `${theme.fg("muted", "○ Loading ")}${theme.fg("accent", progress)}`;
+		} else {
+			right = `${theme.fg("muted", "Selected ")}${theme.fg("accent", `${selected}/${total}`)}${theme.fg("muted", ` · ${humanSize(this.selectedBytes())}`)}`;
+		}
+		return composeLine(theme.bold(title), right, width);
+	}
+
+	renderModal(width, border) {
+		const theme = this.theme;
+		const selected = this.selectedSessions().length;
+		const bytes = this.selectedBytes();
+		const title = this.dryRun ? "Clean Sessions (dry run)" : "Clean Sessions";
+		const lines = ["", border, "", this.renderHeader(width, title), ""];
+
+		const boxWidth = Math.min(width, 72);
+		const innerWidth = Math.max(1, boxWidth - 4);
+		const margin = " ".repeat(Math.max(0, Math.floor((width - boxWidth) / 2)));
+		const horizontal = "─".repeat(Math.max(1, boxWidth - 2));
+		const boxLine = (content) => {
+			const clipped = truncateToWidth(content, innerWidth, "…");
+			const pad = " ".repeat(Math.max(0, innerWidth - visibleWidth(clipped)));
+			return margin + theme.fg("accent", "│") + " " + clipped + pad + " " + theme.fg("accent", "│");
+		};
+		const hint = (key, description) => theme.fg("success", key) + theme.fg("muted", ` ${description}`);
+		const sep = theme.fg("muted", " · ");
+
+		lines.push(margin + theme.fg("accent", `┌${horizontal}┐`));
+		lines.push(boxLine(""));
+		const verb = this.dryRun ? "Simulate removing" : "Remove";
+		lines.push(boxLine(theme.bold(`${verb} ${selected} session${selected === 1 ? "" : "s"} (${humanSize(bytes)})?`)));
+		if (this.dryRun) lines.push(boxLine(theme.fg("muted", "Dry run: no files will be deleted.")));
+		lines.push(boxLine(""));
+
+		const option = (label, active) =>
+			active ? theme.bg("selectedBg", theme.fg("accent", ` ${label} `)) : theme.fg("muted", ` ${label} `);
+		const choices = option("Yes", this.modal.choice === "yes") + "    " + option("No", this.modal.choice === "no");
+		const choiceMargin = " ".repeat(Math.max(0, Math.floor((innerWidth - visibleWidth(choices)) / 2)));
+		lines.push(boxLine(choiceMargin + choices));
+		lines.push(boxLine(""));
+		lines.push(
+			boxLine(
+				`${hint("left/right", "choose")}${sep}${hint("y/n", "answer")}${sep}${hint("enter", "confirm")}${sep}${hint("esc", "back")}`,
+			),
+		);
+		lines.push(boxLine(""));
+		lines.push(margin + theme.fg("accent", `└${horizontal}┘`));
+		lines.push("", border);
+		return lines;
+	}
+
+	render(width) {
+		const theme = this.theme;
+		const border = theme.fg("accent", "─".repeat(Math.max(1, width)));
+		if (this.modal) return this.renderModal(width, border);
+
+		const hint = (key, description) => theme.fg("success", key) + theme.fg("muted", ` ${description}`);
+		const sep = theme.fg("muted", " · ");
+		const title = this.dryRun ? "Clean Sessions (dry run)" : "Clean Sessions";
+		const lines = ["", border, "", this.renderHeader(width, title)];
+
+		if (this.loadError) {
+			lines.push(truncateToWidth(theme.fg("error", `Failed to load sessions: ${this.loadError}`), width, "…"));
+			lines.push(truncateToWidth(hint("esc", "quit"), width, "…"));
+		} else if (this.message) {
+			lines.push(truncateToWidth(theme.fg("error", this.message), width, "…"));
+		} else {
+			const enterLabel = this.dryRun ? "simulate" : "clean";
+			lines.push(
+				truncateToWidth(
+					`${hint("tab", "fold")}${sep}${hint("space", "toggle")}${sep}${hint("a", "all")}${sep}${hint("up/down", "move")}${sep}${hint("enter", enterLabel)}${sep}${hint("esc", "cancel")}`,
+					width,
+					"…",
+				),
+			);
+		}
+		lines.push("");
+
+		if (this.loading && this.rows.length === 0) {
+			lines.push(theme.fg("muted", "  Loading sessions..."));
+		} else if (!this.loading && this.rows.length === 0) {
+			lines.push(theme.fg("muted", "  No sessions found"));
+		} else {
+			const currentIndex = this.rows.findIndex((row) => row.key === this.currentKey);
+			const start = Math.max(0, Math.min(currentIndex - Math.floor(this.maxVisible / 2), this.rows.length - this.maxVisible));
+			const end = Math.min(start + this.maxVisible, this.rows.length);
+			for (let i = start; i < end; i++) {
+				const row = this.rows[i];
+				const isCurrent = row.key === this.currentKey;
+				if (row.kind === "group") lines.push(this.renderGroupRow(row.group, isCurrent, width));
+				else lines.push(this.renderSessionRow(row.session, isCurrent, width));
+			}
+			if (this.rows.length > this.maxVisible) {
+				lines.push(theme.fg("muted", `  (${currentIndex + 1}/${this.rows.length})`));
+			}
+		}
+		if (!this.loadError) {
+			const legend = `${theme.fg("muted", "Selection: ")}${theme.fg("accent", "[x]")}${theme.fg("muted", " remove")}${sep}${theme.fg("warning", "[•]")}${theme.fg("muted", " partial")}${sep}${theme.fg("dim", "[ ]")}${theme.fg("muted", " keep")}`;
+			lines.push("", truncateToWidth(legend, width, "…"));
+		}
+		lines.push("", border);
+		return lines;
+	}
+
+	invalidate() {}
+}
+
+function collectSizes(sessions) {
+	const sizes = new Map();
+	for (const session of sessions) {
+		try {
+			sizes.set(session.path, fs.statSync(session.path).size);
+		} catch {
+			sizes.set(session.path, 0);
+		}
+	}
+	return sizes;
+}
+
+function isInsideDir(file, dir) {
+	const relative = path.relative(dir, file);
+	return relative !== "" && relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+}
+
+function removeSessionFile(file) {
+	const trashArgs = file.startsWith("-") ? ["--", file] : [file];
+	const trash = spawnSync("trash", trashArgs, { encoding: "utf8" });
+	if (trash.status === 0 || !fs.existsSync(file)) return { ok: true, method: "trash", file };
+
+	try {
+		fs.unlinkSync(file);
+		return { ok: true, method: "unlink", file };
+	} catch (error) {
+		const details = [];
+		if (trash.error) details.push(trash.error.message);
+		const stderr = trash.stderr?.trim();
+		if (stderr) details.push(stderr.split("\n")[0] ?? stderr);
+		const hint = details.length > 0 ? ` (trash: ${details.join(" · ").slice(0, 200)})` : "";
+		return { ok: false, file, error: `${error instanceof Error ? error.message : String(error)}${hint}` };
+	}
+}
+
+function directChildDirs(sessionDir, files) {
+	const dirs = new Set();
+	for (const file of files) {
+		const dir = path.dirname(file);
+		if (path.dirname(dir) === sessionDir) dirs.add(dir);
+	}
+	return [...dirs];
+}
+
+function simulateCleanup(sessionDir, customDir, sessions) {
+	const files = sessions.map((session) => path.resolve(session.path));
+	const selectedSet = new Set(files);
+	const wouldRemoveDirs = [];
+	if (!customDir) {
+		for (const dir of directChildDirs(sessionDir, files)) {
+			try {
+				const remaining = fs.readdirSync(dir).filter((name) => !selectedSet.has(path.resolve(dir, name)));
+				if (remaining.length === 0) wouldRemoveDirs.push(dir);
+			} catch {}
+		}
+	}
+	const totalBytes = sessions.reduce((sum, session) => sum + session.size, 0);
+	console.log(
+		`Dry run: would remove ${sessions.length} session${sessions.length === 1 ? "" : "s"} (${humanSize(totalBytes)}) from ${displayPath(sessionDir)}`,
+	);
+	if (wouldRemoveDirs.length > 0) {
+		console.log(`  would remove ${wouldRemoveDirs.length} empty director${wouldRemoveDirs.length === 1 ? "y" : "ies"}`);
+	}
+	console.log("No files were changed.");
+}
+
+function runCleanup(sessionDir, customDir, sessions) {
+	const valid = [];
+	const errors = [];
+	for (const session of sessions) {
+		const file = path.resolve(session.path);
+		if (!file.endsWith(".jsonl") || !isInsideDir(file, sessionDir)) {
+			errors.push({ file, error: "refusing to remove a path outside the session directory" });
+			continue;
+		}
+		valid.push({ ...session, file });
+	}
+
+	const deletedDirs = [];
+	const deletedFiles = [];
+	for (const session of valid) {
+		const result = removeSessionFile(session.file);
+		if (result.ok) deletedFiles.push(session);
+		else errors.push({ file: session.file, error: result.error });
+	}
+
+	if (!customDir) {
+		const touchedDirs = new Set(valid.map((session) => path.dirname(session.file)));
+		for (const dir of touchedDirs) {
+			if (path.dirname(dir) !== sessionDir) continue;
+			try {
+				if (fs.readdirSync(dir).length === 0) {
+					fs.rmdirSync(dir);
+					deletedDirs.push(dir);
+				}
+			} catch {}
+		}
+	}
+
+	const totalBytes = deletedFiles.reduce((sum, session) => sum + session.size, 0);
+	console.log(
+		`Removed ${deletedFiles.length} session${deletedFiles.length === 1 ? "" : "s"} (${humanSize(totalBytes)}) from ${displayPath(sessionDir)}`,
+	);
+	if (deletedDirs.length > 0) {
+		console.log(`  removed ${deletedDirs.length} empty director${deletedDirs.length === 1 ? "y" : "ies"}`);
+	}
+	if (errors.length > 0) {
+		for (const item of errors) console.error(`pi-session-clean: failed to remove ${displayPath(item.file)}: ${item.error}`);
+		process.exitCode = 1;
+	}
+}
+
+function flushStdout() {
+	return new Promise((resolve) => {
+		const timer = setTimeout(resolve, 1000);
+		process.stdout.write("", () => {
+			clearTimeout(timer);
+			resolve();
+		});
+	});
+}
+
+async function main() {
+	const opts = parseArgs(process.argv.slice(2));
+	if (opts.help) {
+		process.stdout.write(usage());
+		return;
+	}
+	if (!process.stdin.isTTY || !process.stdout.isTTY) fail("an interactive terminal is required");
+
+	const piRoot = findPiRoot();
+	const { pkg, config, theme, keybindings: keybindingModule, tui } = await loadPi(piRoot);
+	truncateToWidth = tui.truncateToWidth;
+	visibleWidth = tui.visibleWidth;
+
+	const agentDir = pkg.getAgentDir();
+	const settings = pkg.SettingsManager.create(process.cwd(), agentDir);
+	const envSessionDir = process.env[config.ENV_SESSION_DIR];
+	const customSessionDir = envSessionDir ? config.expandTildePath(envSessionDir) : settings.getSessionDir();
+	const sessionDir = path.resolve(customSessionDir ?? config.getSessionsDir());
+
+	const keybindings = keybindingModule.KeybindingsManager.create(agentDir);
+	tui.setKeybindings(keybindings);
+	const resolvedTheme = theme.resolveThemeSetting(settings.getThemeSetting(), theme.getTerminalTheme()) ?? theme.SYSTEM_THEME_NAME;
+	pkg.initTheme(resolvedTheme);
+	const ui = new tui.TuiMainScreen(new tui.ProcessTerminal(), settings.getShowHardwareCursor(), agentDir);
+	ui.setClearOnShrink(settings.getClearOnShrink());
+
+	const controller = new AbortController();
+	let component;
+	let loadError = null;
+	const outcome = await new Promise((resolve) => {
+		let settled = false;
+		const finish = (value) => {
+			if (settled) return;
+			settled = true;
+			controller.abort();
+			resolve(value);
+		};
+		component = new CleanupSelector({
+			dryRun: opts.dryRun,
+			tui,
+			theme: theme.theme,
+			requestRender: () => ui.requestRender(),
+			onFinish: finish,
+		});
+		ui.addChild(component);
+		ui.setFocus(component);
+		ui.start();
+
+		const onProgress = (loaded, total, partial) => {
+			if (settled) return;
+			component.setProgress(loaded, total);
+			if (partial) component.setSessions(partial);
+		};
+		const loadPromise = customSessionDir
+			? pkg.SessionManager.listAll(customSessionDir, onProgress, controller.signal)
+			: pkg.SessionManager.listAll(onProgress, controller.signal);
+		loadPromise
+			.then((sessions) => {
+				if (settled) return;
+				component.setSessions(sessions);
+				component.setSizes(collectSizes(sessions));
+				component.finishLoading();
+			})
+			.catch((error) => {
+				if (settled) return;
+				if (error?.name === "AbortError") return;
+				loadError = error instanceof Error ? error.message : String(error);
+				component.setError(loadError);
+			});
+	});
+
+	ui.stop();
+	await flushStdout();
+
+	if (outcome.type !== "confirm") {
+		if (loadError) {
+			console.error(`pi-session-clean: error: ${loadError}`);
+			process.exitCode = 1;
+		}
+		return;
+	}
+
+	if (opts.dryRun) simulateCleanup(sessionDir, Boolean(customSessionDir), outcome.sessions);
+	else runCleanup(sessionDir, Boolean(customSessionDir), outcome.sessions);
+}
+
+main().catch((error) => {
+	if (error instanceof UsageError) console.error(`pi-session-clean: error: ${error.message}`);
+	else console.error(`pi-session-clean: error: ${error?.stack || error?.message || String(error)}`);
+	process.exit(1);
+});

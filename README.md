@@ -43,6 +43,13 @@ Put `$HOME/.pi/bin` on `PATH`, then:
   pi-clear --all      # also remove agent/npm and agent/git
   ```
 
+- `pi-session-clean`: interactively remove saved pi sessions.
+
+  ```text
+  pi-session-clean            # select and remove sessions
+  pi-session-clean --dry-run  # simulate removal
+  ```
+
 - `pi-update`: run `pi update`, optionally bypassing registry mirrors in `~/.npmrc`.
 
   ```text
@@ -102,3 +109,10 @@ Put `$HOME/.pi/bin` on `PATH`, then:
 | [pi-model-inherit](https://github.com/jalaxy33/pi-model-inherit) | Simplify model customization by inheriting configs from existing models |
 | [pi-private-models](https://github.com/jalaxy33/pi-private-models) | Hide private model configs from revealing to public |
 | [pi-usage](https://github.com/patrick-lindemann/pi-extensions/tree/main/packages/usage) | View AI quota usage, balances and reset times across providers |
+
+## For Maintainers
+
+Please check the following documents:
+
+- [Maintenance conventions](docs/conventions.md)
+- [Deliberate choices](docs/deliberate-choices.md)
