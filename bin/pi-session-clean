@@ -54,25 +54,110 @@ function parseArgs(argv) {
 	return opts;
 }
 
+function isPiPackageRoot(dir) {
+	try {
+		const pkg = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
+		return pkg.name === PI_PACKAGE;
+	} catch {
+		return false;
+	}
+}
+
+function findPackageRoot(start) {
+	let current = start;
+	while (true) {
+		if (isPiPackageRoot(current)) return current;
+		const parent = path.dirname(current);
+		if (parent === current) return undefined;
+		current = parent;
+	}
+}
+
+const ENTRY_MARKER = "pi-session-clean-entry:";
+
+// Symlinks and shims hide the package directory from the filesystem path.
+// Preloading a module makes the Node process that `pi` starts report its entry
+// script before pi runs, so any Node-based install layout works.
+function probePackageRoot(executable) {
+	const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pi-session-clean-"));
+	try {
+		const hookFile = path.join(tmpDir, "probe.mjs");
+		fs.writeFileSync(
+			hookFile,
+			`import fs from "node:fs";\n` +
+				`const marker = ${JSON.stringify(ENTRY_MARKER)};\n` +
+				`let entry = process.argv[1] || "";\n` +
+				`try { entry = fs.realpathSync(entry); } catch {}\n` +
+				`fs.writeSync(1, "\\n" + marker + entry + "\\n");\n` +
+				`process.exit(0);\n`,
+		);
+		const preload = `--import ${pathToFileURL(hookFile).href}`;
+		const existing = process.env.NODE_OPTIONS;
+		const env = { ...process.env, NODE_OPTIONS: existing ? `${existing} ${preload}` : preload };
+		const result = spawnSync(executable, ["--version"], {
+			encoding: "utf8",
+			env,
+			timeout: 5000,
+			windowsHide: true,
+			shell: process.platform === "win32" && /\.(cmd|bat)$/i.test(executable),
+		});
+		const line = (result.stdout || "")
+			.split(/\r?\n/)
+			.reverse()
+			.find((item) => item.startsWith(ENTRY_MARKER));
+		if (!line) return undefined;
+		const entry = line.slice(ENTRY_MARKER.length);
+		if (!entry || !fs.existsSync(entry)) return undefined;
+		return findPackageRoot(path.dirname(entry));
+	} catch {
+		return undefined;
+	} finally {
+		try {
+			fs.rmSync(tmpDir, { recursive: true, force: true });
+		} catch {}
+	}
+}
+
+function probeStandardLayouts(executable) {
+	const dir = path.dirname(executable);
+	const prefix = path.dirname(dir);
+	const packageSegments = PI_PACKAGE.split("/");
+	const nodeModules = [
+		path.join(dir, "node_modules"),
+		path.join(prefix, "node_modules"),
+		path.join(prefix, "lib", "node_modules"),
+		path.join(prefix, "install", "global", "node_modules"),
+	];
+	for (const root of nodeModules) {
+		const candidate = path.join(root, ...packageSegments);
+		if (isPiPackageRoot(candidate)) return candidate;
+	}
+	return undefined;
+}
+
 function findPiRoot() {
+	const envDir = process.env.PI_PACKAGE_DIR;
+	if (envDir) {
+		const resolved = path.resolve(envDir);
+		if (isPiPackageRoot(resolved)) return resolved;
+	}
 	const names = process.platform === "win32" ? ["pi.cmd", "pi.exe", "pi"] : ["pi"];
 	for (const dir of (process.env.PATH || "").split(path.delimiter)) {
 		if (!dir) continue;
 		for (const name of names) {
+			const candidate = path.join(dir, name);
+			let real;
 			try {
-				const real = fs.realpathSync(path.join(dir, name));
-				let current = path.dirname(real);
-				while (true) {
-					const pkgFile = path.join(current, "package.json");
-					if (fs.existsSync(pkgFile)) {
-						const pkg = JSON.parse(fs.readFileSync(pkgFile, "utf8"));
-						if (pkg.name === PI_PACKAGE) return current;
-					}
-					const parent = path.dirname(current);
-					if (parent === current) break;
-					current = parent;
-				}
-			} catch {}
+				real = fs.realpathSync(candidate);
+			} catch {
+				continue;
+			}
+			const staticRoot = findPackageRoot(path.dirname(real));
+			if (staticRoot) return staticRoot;
+			const probedRoot = probePackageRoot(candidate);
+			if (probedRoot) return probedRoot;
+			const layoutRoot = probeStandardLayouts(real);
+			if (layoutRoot) return layoutRoot;
 		}
 	}
 	fail(`cannot locate ${PI_PACKAGE}; ensure \`pi\` is on PATH`);
