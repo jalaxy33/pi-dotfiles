@@ -95,9 +95,10 @@ Put `$HOME/.pi/bin` on `PATH`, then:
 | [pi-markdown-preview](https://github.com/omaclaren/pi-markdown-preview) | Preview conversation output with richer rendering (requires: [pandoc](https://pandoc.org/installing.html), any Chromium-based browser, [mermaid-cli](https://github.com/mermaid-js/mermaid-cli)) |
 | [pi-tps-meter](https://github.com/vskrch/pi-tps-meter) | Show live tokens per second and per-message history |
 
-### Config Utils
+### Model & Usage
 
 | Extension | Description |
 | -- | -- |
 | [pi-model-inherit](https://github.com/jalaxy33/pi-model-inherit) | Simplify model customization by inheriting configs from existing models |
 | [pi-private-models](https://github.com/jalaxy33/pi-private-models) | Hide private model configs from revealing to public |
+| [pi-usage](https://github.com/patrick-lindemann/pi-extensions/tree/main/packages/usage) | View AI quota usage, balances and reset times across providers |

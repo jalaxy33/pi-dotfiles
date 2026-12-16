@@ -11,7 +11,8 @@
     "npm:@jalaxy33/pi-p2p",
     "npm:pi-markdown-preview",
     "npm:pi-context-view",
-    "npm:pi-tps-meter"
+    "npm:pi-tps-meter",
+    "npm:@patrick-lindemann/pi-usage"
   ],
   "defaultThinkingLevel": "high",
   "collapseChangelog": true,
