@@ -8,7 +8,7 @@
 /*-cache*
 /*_cache*
 /pi-voice.*
-/cliproxyapi*
+/cliproxyapi-models.json
 
 .env
 models.private.json

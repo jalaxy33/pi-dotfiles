@@ -118,6 +118,7 @@ Global skills live in `agent/skills/` and load automatically when a task matches
 | -- | -- |
 | [pi-model-inherit](https://github.com/jalaxy33/pi-model-inherit) | Simplify model customization by inheriting configs from existing models |
 | [pi-private-models](https://github.com/jalaxy33/pi-private-models) | Hide private model configs from revealing to public |
+| [pi-cliproxyapi-provider](https://github.com/router-for-me/pi-cliproxyapi-provider) | Discover CLIProxyAPI models (bundled TPS display disabled in favor of `pi-tps-meter`) |
 | [pi-usage](https://github.com/patrick-lindemann/pi-extensions/tree/main/packages/usage) | View AI quota usage, balances and reset times across providers |
 
 ## For Maintainers

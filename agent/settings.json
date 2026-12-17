@@ -13,13 +13,15 @@
     "npm:pi-context-view",
     "npm:pi-tps-meter",
     "npm:@patrick-lindemann/pi-usage",
-    "npm:@router-for-me/pi-cliproxyapi-provider"
+    {
+      "source": "npm:@router-for-me/pi-cliproxyapi-provider",
+      "extensions": ["-extensions/tps.ts"]
+    }
   ],
   "defaultThinkingLevel": "high",
   "collapseChangelog": true,
   "npmCommand": ["bun"],
   "defaultProjectTrust": "always",
   "hideThinkingBlock": true,
-  "theme": "light/dark",
-  "transport": "websocket-cached"
+  "theme": "light/dark"
 }
