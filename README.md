@@ -74,6 +74,15 @@ Put `$HOME/.pi/bin` on `PATH`, then:
 - **Goal mode** — not useful enough
 - **Background bash** — barely used
 
+## Skills
+
+Global skills live in `agent/skills/` and load automatically when a task matches. Run `/skill:<name>` to invoke one explicitly.
+
+| Skill | Purpose | When it runs |
+| -- | -- | -- |
+| [first-principles](agent/skills/first-principles/SKILL.md) | Break down a task to its real goal, verified facts, and minimal options before planning or editing | By default (skips pure lookup/explanation and verbatim literal edits) |
+| [rules-check](agent/skills/rules-check/SKILL.md) | Check session changes against working rules via `check.sh` and `rules.md` | Before presenting a plan, committing, reporting work done, or on request |
+
 ## Extension list
 
 ### Core
@@ -110,15 +119,6 @@ Put `$HOME/.pi/bin` on `PATH`, then:
 | [pi-model-inherit](https://github.com/jalaxy33/pi-model-inherit) | Simplify model customization by inheriting configs from existing models |
 | [pi-private-models](https://github.com/jalaxy33/pi-private-models) | Hide private model configs from revealing to public |
 | [pi-usage](https://github.com/patrick-lindemann/pi-extensions/tree/main/packages/usage) | View AI quota usage, balances and reset times across providers |
-
-## Skills
-
-Global skills live in `agent/skills/` and load automatically when a task matches. Run `/skill:<name>` to invoke one explicitly.
-
-| Skill | Purpose | When it runs |
-| -- | -- | -- |
-| [first-principles](agent/skills/first-principles/SKILL.md) | Break down a task to its real goal, verified facts, and minimal options before planning or editing | By default (skips pure lookup/explanation and verbatim literal edits) |
-| [rules-check](agent/skills/rules-check/SKILL.md) | Check session changes against working rules via `check.sh` and `rules.md` | Before presenting a plan, committing, reporting work done, or on request |
 
 ## For Maintainers
 
