@@ -12,12 +12,14 @@
     "npm:pi-markdown-preview",
     "npm:pi-context-view",
     "npm:pi-tps-meter",
-    "npm:@patrick-lindemann/pi-usage"
+    "npm:@patrick-lindemann/pi-usage",
+    "npm:@router-for-me/pi-cliproxyapi-provider"
   ],
   "defaultThinkingLevel": "high",
   "collapseChangelog": true,
   "npmCommand": ["bun"],
   "defaultProjectTrust": "always",
   "hideThinkingBlock": true,
-  "theme": "light/dark"
+  "theme": "light/dark",
+  "transport": "websocket-cached"
 }
