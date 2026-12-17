@@ -112,6 +112,12 @@ Global skills live in `agent/skills/` and load automatically when a task matches
 | [pi-markdown-preview](https://github.com/omaclaren/pi-markdown-preview) | Preview conversation output with richer rendering (requires: [pandoc](https://pandoc.org/installing.html), any Chromium-based browser, [mermaid-cli](https://github.com/mermaid-js/mermaid-cli)) |
 | [pi-tps-meter](https://github.com/vskrch/pi-tps-meter) | Show live tokens per second and per-message history |
 
+### Multimodal
+
+| Extension | Description |
+| -- | -- |
+| [pi-voice](https://github.com/tychenjiajun/pi-voice) | Speech-to-text for Pi, with optional LLM post-processing. |
+
 ### Model & Usage
 
 | Extension | Description |

@@ -16,7 +16,8 @@
     {
       "source": "npm:@router-for-me/pi-cliproxyapi-provider",
       "extensions": ["-extensions/tps.ts"]
-    }
+    },
+    "npm:@tychenjiajun/pi-voice"
   ],
   "defaultThinkingLevel": "high",
   "collapseChangelog": true,
