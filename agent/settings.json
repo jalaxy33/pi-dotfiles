@@ -3,8 +3,6 @@
   "defaultModel": "deepseek-flash",
   "defaultTools": ["+grep", "+find", "+ls", "+codemode"],
   "packages": [
-    "npm:pi-model-inherit",
-    "npm:pi-private-models",
     "npm:@jalaxy33/pi-permission",
     "npm:@jalaxy33/pi-subagent",
     "npm:@jalaxy33/pi-webtools",

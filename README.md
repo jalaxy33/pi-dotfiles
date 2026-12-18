@@ -85,6 +85,20 @@ Global skills live in `agent/skills/` and load automatically when a task matches
 
 ## Extension list
 
+### Local extensions
+
+| Extension | Purpose |
+| -- | -- |
+| [model-defaults](agent/extensions/model-defaults.ts) | Fill missing provider settings from `default.providers` in [models.json](agent/models.json) and copy model capabilities and costs with `inherit: "provider/model"`. |
+| [model-overrides](agent/extensions/model-overrides.ts) | Raise context windows for selected providers and models via `modelOverrides` in [models.json](agent/models.json), preserving larger windows and explicit limits. |
+| [private-models](agent/extensions/private-models.ts) | Load providers from the untracked `agent/models.private.json` and inherit model capabilities without copying endpoints, protocols, or headers. |
+| [tool-policy](agent/extensions/tool-policy.ts) | Hide selected package tools from the model in interactive or headless sessions using [tool-policy.json](agent/tool-policy.json). |
+| [tool-preview-lines](agent/extensions/tool-preview-lines.ts) | Shorten collapsed previews of shell commands, file writes, and tool results without changing what the model receives. |
+| [changelog-version-file](agent/extensions/changelog-version-file.ts) | Store the last Pi changelog version shown in `agent/.changelog-version` instead of `settings.json`. |
+| [no-ext-changelog](agent/extensions/no-ext-changelog.ts) | Suppress extension update notices at startup without hiding Pi’s own changelog. |
+
+For provider defaults, `*` applies first, then the provider ID. Set `apiKey` and `baseUrl` only on named providers.
+
 ### Core
 
 | Extension | Description |
@@ -122,8 +136,6 @@ Global skills live in `agent/skills/` and load automatically when a task matches
 
 | Extension | Description |
 | -- | -- |
-| [pi-model-inherit](https://github.com/jalaxy33/pi-model-inherit) | Simplify model customization by inheriting configs from existing models |
-| [pi-private-models](https://github.com/jalaxy33/pi-private-models) | Hide private model configs from revealing to public |
 | [pi-cliproxyapi-provider](https://github.com/router-for-me/pi-cliproxyapi-provider) | Discover CLIProxyAPI models (bundled TPS display disabled in favor of `pi-tps-meter`) |
 | [pi-usage](https://github.com/patrick-lindemann/pi-extensions/tree/main/packages/usage) | View AI quota usage, balances and reset times across providers |
 
