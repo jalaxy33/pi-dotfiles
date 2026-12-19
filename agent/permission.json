@@ -1,4 +1,4 @@
 {
   "preset": "cautious",
-  "include": ["record", "opaque", "no-inplace"]
+  "include": ["record"]
 }
