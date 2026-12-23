@@ -16,7 +16,7 @@
       "extensions": ["-extensions/tps.ts"]
     }
   ],
-  "defaultThinkingLevel": "max",
+  "defaultThinkingLevel": "high",
   "collapseChangelog": true,
   "npmCommand": ["bun"],
   "defaultProjectTrust": "always",
