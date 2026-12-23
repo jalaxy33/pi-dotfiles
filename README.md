@@ -79,12 +79,13 @@ Put `$HOME/.pi/bin` on `PATH`, then:
 
 ## Skills
 
-Global skills live in `agent/skills/` and load automatically when a task matches. Run `/skill:<name>` to invoke one explicitly.
+The model may load an advertised [skill](agent/skills/) when its description matches the task. Use `/skill:<name>` to load it explicitly.
 
-| Skill | Purpose | When it runs |
+| Skill | Purpose | When it applies |
 | -- | -- | -- |
 | [first-principles](agent/skills/first-principles/SKILL.md) | Break down a task to its real goal, verified facts, and minimal options before planning or editing | By default (skips pure lookup/explanation and verbatim literal edits) |
-| [rules-check](agent/skills/rules-check/SKILL.md) | Check session changes against working rules via `check.sh` and `rules.md` | Before presenting a plan, committing, reporting work done, or on request |
+| [commit](agent/skills/commit/SKILL.md) | Group changes by purpose, propose Git subjects and verify local commits | When preparing commits or proposing subjects; use `/skill:commit` to load it explicitly |
+| [rules-check](agent/skills/rules-check/SKILL.md) | Review the requested work against applicable requirements without editing | Explicit only, e.g. `/skill:rules-check staged` |
 
 ## Extension list
 

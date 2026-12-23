@@ -1,16 +1,9 @@
 ---
 name: rules-check
-description: Check this session's work against the working rules. Run it before a plan is presented, a commit is made, or work is reported done, and whenever the user asks; it reports each violation with the artifact it touches.
+description: Review the requested work against applicable requirements without editing.
+disable-model-invocation: true
 ---
-Run `bash <this skill's directory>/check.sh` from the project you are checking:
-it takes the repository root from the working directory, not from its own path.
-It lists this session's artifacts against the rules in `rules.md`, quoting the
-rule each one touches. The rules change; this procedure does not.
 
-For each candidate: the rule, the artifact (`path:line` or the commit subject),
-and one sentence on what diverges. A candidate the quoted rule does not cover
-gets "no" plus one word of why. The closing section names what the script cannot
-see; judge those against this session's files and replies, or say in one line
-that they cannot be checked.
+Review only the requested artifacts, versions and properties. With no scope, use only work attributable to this session. Ask if the target is unclear. Never substitute the latest commit.
 
-Report only. Do not fix anything.
+Report material findings with location, evidence and impact. Distinguish violations from risks and preferences. State material limits. If nothing needs correction, say so. Do not edit.
