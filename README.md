@@ -137,6 +137,8 @@ The model may load an advertised [skill](agent/skills/) when its description mat
 | -- | -- |
 | [pi-voice](https://github.com/tychenjiajun/pi-voice) | Speech-to-text for Pi, with optional LLM post-processing. |
 
+> `pi-voice` is currently not installed; reinstall with `pi install npm:@tychenjiajun/pi-voice` when needed.
+
 ### Model & Usage
 
 | Extension | Description |
