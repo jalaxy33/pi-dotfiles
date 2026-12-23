@@ -2,6 +2,7 @@
   "keep": [
     "README.md",
     "docs",
+    "eval",
     "LICENSE",
     "agent/tool-policy.json",
     "agent/subagent.json",

@@ -37,8 +37,8 @@ For used extensions:
 
 Put `$HOME/.pi/bin` on `PATH`, then:
 
-- `pi-clear`: remove everything under `~/.pi` that `pi-clear.json` does not
-  list.
+- `pi-clear`: delete unprotected files under `~/.pi`. Built-in paths and
+  [configured keep entries](pi-clear.json) are always protected.
 
   ```text
   pi-clear            # clean caches, state and sessions
