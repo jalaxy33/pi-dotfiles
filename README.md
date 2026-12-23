@@ -95,7 +95,7 @@ The model may load an advertised [skill](agent/skills/) when its description mat
 | Extension | Purpose |
 | -- | -- |
 | [model-defaults](agent/extensions/model-defaults.ts) | Fill missing provider settings from `default.providers` in [models.json](agent/models.json) and copy model capabilities and costs with `inherit: "provider/model"`. |
-| [model-overrides](agent/extensions/model-overrides.ts) | Raise context windows for selected providers and models via `modelOverrides` in [models.json](agent/models.json), preserving larger windows and explicit limits. |
+| [model-overrides](agent/extensions/model-overrides.ts) | Apply shared model metadata overrides across providers using provider/model regex rules in [models.json](agent/models.json), preserving explicit provider overrides. |
 | [private-models](agent/extensions/private-models.ts) | Load providers from the untracked `agent/models.private.json` and inherit model capabilities without copying endpoints, protocols, or headers. |
 | [tool-policy](agent/extensions/tool-policy.ts) | Hide selected package tools from the model in interactive or headless sessions using [tool-policy.json](agent/tool-policy.json). |
 | [tool-preview-lines](agent/extensions/tool-preview-lines.ts) | Shorten collapsed previews of shell commands, file writes, and tool results without changing what the model receives. |

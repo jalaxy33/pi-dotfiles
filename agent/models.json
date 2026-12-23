@@ -1,23 +1,12 @@
 {
-  "providers": {
-    "deepseek": {
-      "apiKey": "$DEEPSEEK_API_KEY"
-    }
-  },
   "modelOverrides": [
     {
       "providers": ["cliproxyapi", "openai-codex", "openai"],
-      "models": [
-        "gpt-6-astra",
-        "gpt-6-luna",
-        "gpt-6-sol",
-        "gpt-6.1-sol",
-        "gpt-6.1-terra",
-        "gpt-6.2-astra",
-        "gpt-6.2-sol",
-        "gpt-6.3-astra"
-      ],
-      "contextWindow": 872000
+      "models": ["^gpt-(?:5\\.6|6(?:\\.\\d+)?)-(?:astra|luna|sol|terra)$"],
+      "override": { "contextWindow": 872000 }
     }
-  ]
+  ],
+  "providers": {
+    "deepseek": { "apiKey": "$DEEPSEEK_API_KEY" }
+  }
 }

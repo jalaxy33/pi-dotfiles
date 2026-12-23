@@ -10,9 +10,10 @@ export type ProviderSettings = Pick<ProviderConfig, "name" | "api" | "baseUrl" |
 };
 
 type FindModel = (provider: string, id: string) => Model<Api> | undefined;
+type ListModels = () => Model<Api>[];
 type CatalogRule = {
 	providers?: Set<string>;
-	configure?(id: string, config: ProviderSettings | undefined, find: FindModel): ProviderSettings | undefined;
+	configure?(id: string, config: ProviderSettings | undefined, find: FindModel, listModels: ListModels): ProviderSettings | undefined;
 	apply(model: Model<Api>, config?: ProviderSettings): Model<Api>;
 };
 
@@ -57,9 +58,17 @@ export function extendCatalog(pi: ExtensionAPI, rule: CatalogRule) {
 		let config = explicit;
 		// Providers can be composed in either order, before the registry has a complete snapshot.
 		const find: FindModel = (source, model) => this.composeProvider(source)?.getModels().find((m) => m.id === model);
+		let baseModels: Model<Api>[] | undefined;
+		const listModels: ListModels = () => {
+			if (!baseModels) {
+				const provider = original.call(this, id);
+				baseModels = provider ? (provider.getAllModels?.() ?? provider.getModels()) : [];
+			}
+			return baseModels;
+		};
 		resolving.add(id);
 		try {
-			for (const r of active) if (r.configure) config = r.configure(id, config, find);
+			for (const r of active) if (r.configure) config = r.configure(id, config, find, listModels);
 		} finally {
 			resolving.delete(id);
 		}
