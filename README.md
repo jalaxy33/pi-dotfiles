@@ -6,7 +6,10 @@ Personal configuration and settings for [Pi Coding Agent](https://pi.dev/).
 
 - [pi](https://pi.dev/)
 - [bun](https://bun.sh) — the package installer pi uses (`npmCommand` in `agent/settings.json`)
-- [pandoc](https://pandoc.org/installing.html), any Chromium-based browser, [mermaid-cli](https://github.com/mermaid-js/mermaid-cli) — `pi-markdown-preview`
+
+For used extensions:
+
+- [pi-markdown-preview](https://github.com/omaclaren/pi-markdown-preview#install) requires: [`pandoc`](https://pandoc.org/installing.html), any Chromium-based browser, [mermaid-cli](https://github.com/mermaid-js/mermaid-cli).
 
 ## Usage
 
@@ -87,6 +90,9 @@ Global skills live in `agent/skills/` and load automatically when a task matches
 
 ### Local extensions
 
+<details>
+<summary><strong>List</strong></summary><br>
+
 | Extension | Purpose |
 | -- | -- |
 | [model-defaults](agent/extensions/model-defaults.ts) | Fill missing provider settings from `default.providers` in [models.json](agent/models.json) and copy model capabilities and costs with `inherit: "provider/model"`. |
@@ -97,7 +103,7 @@ Global skills live in `agent/skills/` and load automatically when a task matches
 | [changelog-version-file](agent/extensions/changelog-version-file.ts) | Store the last Pi changelog version shown in `agent/.changelog-version` instead of `settings.json`. |
 | [no-ext-changelog](agent/extensions/no-ext-changelog.ts) | Suppress extension update notices at startup without hiding Pi’s own changelog. |
 
-For provider defaults, `*` applies first, then the provider ID. Set `apiKey` and `baseUrl` only on named providers.
+</details>
 
 ### Core
 
@@ -123,7 +129,7 @@ For provider defaults, `*` applies first, then the provider ID. Set `apiKey` and
 
 | Extension | Description |
 | -- | -- |
-| [pi-markdown-preview](https://github.com/omaclaren/pi-markdown-preview) | Preview conversation output with richer rendering (requires: [pandoc](https://pandoc.org/installing.html), any Chromium-based browser, [mermaid-cli](https://github.com/mermaid-js/mermaid-cli)) |
+| [pi-markdown-preview](https://github.com/omaclaren/pi-markdown-preview) | Preview Markdown responses in the terminal or browser and export PDFs. |
 | [pi-tps-meter](https://github.com/vskrch/pi-tps-meter) | Show live tokens per second and per-message history |
 
 ### Multimodal
