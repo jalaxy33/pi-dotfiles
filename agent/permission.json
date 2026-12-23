@@ -1,4 +1,26 @@
 {
   "preset": "cautious",
-  "include": ["record"]
+  "include": ["record", "git-state"],
+  "commands": [
+    {
+      "id": "git-object-or-ref",
+      "when": {
+        "program": "git",
+        "subcommand": ["commit-tree", "update-ref"],
+        "unlessOnlyFlag": ["-h", "--help"]
+      },
+      "action": "ask",
+      "reason": "creates a commit object or updates a Git reference",
+      "examples": {
+        "match": [
+          "git commit-tree HEAD^{tree}",
+          "git update-ref refs/heads/main HEAD"
+        ],
+        "noMatch": [
+          "git update-ref --help",
+          "git show-ref"
+        ]
+      }
+    }
+  ]
 }
