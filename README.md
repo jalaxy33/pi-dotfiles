@@ -66,16 +66,14 @@ Put `$HOME/.pi/bin` on `PATH`, then:
 ### Principles
 
 - **Fit my workflow, not for everyone** — solve real needs, not chase universality
-- **Restrained yet flexible safety** — guard irreversible operations (`git push`, bulk delete), `git commit`, and unreviewable inline scripts or in-place rewrites, without noisy prompts
+- **Restrained yet flexible safety** — keep safeguards proportionate to risk and minimize unnecessary interruptions
 - **Avoid unnecessary global context** — whatever a task doesn't need stays out of the prompt:
   - low-frequency tools stay undeclared and are called from `codemode` scripts
 - **Checkable workflows as skills** — put verifiable procedures in global skills (`agent/skills/`) rather than `AGENTS.md` or `APPEND_SYSTEM.md`: always-loaded rules get glossed over, while skills load on demand with scripts and explicit `/skill:<name>` triggers
 
-### Deliberately Unused
+### Personal Preferences
 
-- **Plan mode** — no need to lock agent in read-only. Write plans to files, execute with the subagent extension and workflows
-- **Goal mode** — not useful enough
-- **Background bash** — barely used
+- **Project trust** — I set [`defaultProjectTrust`](agent/settings.json) to `"always"` so Pi can load project extensions without asking
 
 ## Skills
 
@@ -148,7 +146,8 @@ The model may load an advertised [skill](agent/skills/) when its description mat
 
 ## For Maintainers
 
-Please check the following documents:
+Before changing any of this repo, check the following documents:
 
-- [Maintenance conventions](docs/conventions.md)
-- [Deliberate choices](docs/deliberate-choices.md)
+- [Design](docs/design.md)
+- [Maintenance](docs/maintenance.md)
+- [Verification](docs/verification.md)
