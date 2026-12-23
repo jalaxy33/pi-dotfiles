@@ -16,10 +16,13 @@
       "extensions": ["-extensions/tps.ts"]
     }
   ],
-  "defaultThinkingLevel": "high",
+  "defaultThinkingLevel": "max",
   "collapseChangelog": true,
   "npmCommand": ["bun"],
   "defaultProjectTrust": "always",
   "hideThinkingBlock": true,
+  "markdown": {
+    "showLinkUrls": true
+  },
   "theme": "light/dark"
 }
