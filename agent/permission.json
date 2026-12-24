@@ -1,4 +1,4 @@
 {
-  "preset": "cautious",
-  "include": ["record", "git-state"]
+  "preset": "standard",
+  "include": ["publish", "record", "git-state", "remote-write"]
 }
