@@ -139,12 +139,11 @@ The model may load an advertised [skill](agent/skills/) when its description mat
 
 > `pi-voice` is currently not installed; reinstall with `pi install npm:@tychenjiajun/pi-voice` when needed.
 
-### Model & Usage
+### Model
 
 | Extension | Description |
 | -- | -- |
 | [pi-cliproxyapi-provider](https://github.com/router-for-me/pi-cliproxyapi-provider) | Discover CLIProxyAPI models (bundled TPS display disabled in favor of `pi-tps-meter`) |
-| [pi-usage](https://github.com/patrick-lindemann/pi-extensions/tree/main/packages/usage) | View AI quota usage, balances and reset times across providers |
 
 ## For Maintainers
 
