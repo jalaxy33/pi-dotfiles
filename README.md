@@ -122,6 +122,7 @@ The model may load an advertised [skill](agent/skills/) when its description mat
 
 | Extension | Description |
 | -- | -- |
+| [pi-recall](https://github.com/jalaxy33/pi-recall) | Per-session local history, lossless tool-output offload, and exact recall after compaction |
 | [pi-context-view](https://github.com/dimk90/pi-context-view) | Show context usage map and inspect the hidden parts |
 
 ### UI
