@@ -8,6 +8,7 @@
     "agent/subagent.json",
     "agent/webtools.json",
     "agent/permission.json",
+    "agent/recall.json",
     "agent/p2p.json"
   ],
   "packageDirs": ["agent/npm", "agent/git"]

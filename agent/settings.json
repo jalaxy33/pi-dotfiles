@@ -13,7 +13,8 @@
     {
       "source": "npm:@router-for-me/pi-cliproxyapi-provider",
       "extensions": ["-extensions/tps.ts"]
-    }
+    },
+    "npm:@jalaxy33/pi-recall"
   ],
   "defaultThinkingLevel": "high",
   "collapseChangelog": true,

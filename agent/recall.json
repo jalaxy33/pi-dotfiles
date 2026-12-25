@@ -1,0 +1,4 @@
+{
+  "offloadThresholdChars": 8000,
+  "offloadKeepRecent": 4
+}
