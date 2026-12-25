@@ -9,6 +9,7 @@
 /*_cache*
 /pi-voice.*
 /cliproxyapi-models.json
+/tmp
 
 .env
 models.private.json
@@ -19,6 +20,7 @@ trust.json
 
 .*-version
 **/*.tmp
+**/*.bak
 **/*_cache
 **/*-cache
 **/*cache*.json
