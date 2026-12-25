@@ -1,11 +1,4 @@
 {
-  "modelOverrides": [
-    {
-      "providers": ["cliproxyapi", "openai-codex", "openai"],
-      "models": ["^gpt-(?:5\\.6|6(?:\\.\\d+)?)-(?:astra|luna|sol|terra)$"],
-      "override": { "contextWindow": 872000 }
-    }
-  ],
   "providers": {
     "deepseek": { "apiKey": "$DEEPSEEK_API_KEY" }
   }
