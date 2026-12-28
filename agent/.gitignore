@@ -18,6 +18,7 @@ models-store.json
 auth.json
 mcp-onboarding.json
 trust.json
+crashes.json
 
 .*-version
 **/*.tmp
