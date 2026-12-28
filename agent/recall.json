@@ -1,4 +1,6 @@
 {
-  "offloadThresholdChars": 8000,
-  "offloadKeepRecent": 4
+  "$schema": "https://raw.githubusercontent.com/jalaxy33/pi-recall/main/schema/recall.schema.json",
+  "offloadThresholdChars": 4000,
+  "offloadKeepRecent": 4,
+  "crossSessionScan": "lazy"
 }
