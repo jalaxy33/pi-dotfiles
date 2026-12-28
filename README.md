@@ -46,10 +46,11 @@ Put `$HOME/.pi/bin` on `PATH`, then:
   pi-clear --all      # also remove agent/npm and agent/git
   ```
 
-- `pi-session-clean`: interactively remove saved pi sessions.
+- `pi-session-clean`: interactively remove saved pi sessions and their
+  matching pi-recall cache directories.
 
   ```text
-  pi-session-clean            # select and remove sessions
+  pi-session-clean            # select and remove sessions (+ matching/orphan recall caches)
   pi-session-clean --dry-run  # simulate removal
   ```
 

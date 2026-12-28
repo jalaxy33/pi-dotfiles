@@ -2,6 +2,7 @@
 "use strict";
 
 const fs = require("node:fs");
+const crypto = require("node:crypto");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
@@ -668,6 +669,111 @@ function removeSessionFile(file) {
 	}
 }
 
+function sessionCacheName(sessionId) {
+	const safe = String(sessionId).replace(/[^A-Za-z0-9._-]/g, "_") || "session";
+	if (safe === sessionId) return safe;
+	const hash = crypto.createHash("sha256").update(String(sessionId)).digest("hex").slice(0, 8);
+	return `${safe.slice(0, 80)}-${hash}`;
+}
+
+function sessionIdOf(session) {
+	if (typeof session?.id === "string" && session.id) return session.id;
+	const stem = path.basename(session.path, ".jsonl");
+	const parts = stem.split("_");
+	return parts[parts.length - 1];
+}
+
+function recallDirFor(session, recallBase) {
+	const name = sessionCacheName(sessionIdOf(session));
+	const dir = path.resolve(recallBase, name);
+	if (path.dirname(dir) !== path.resolve(recallBase)) return undefined;
+	return dir;
+}
+
+function dirSize(dir) {
+	let total = 0;
+	try {
+		for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+			const full = path.join(dir, entry.name);
+			if (entry.isDirectory()) total += dirSize(full);
+			else if (entry.isFile()) {
+				try {
+					total += fs.statSync(full).size;
+				} catch {}
+			}
+		}
+	} catch {}
+	return total;
+}
+
+function removeRecallDir(dir) {
+	const trashArgs = dir.startsWith("-") ? ["--", dir] : [dir];
+	const trash = spawnSync("trash", trashArgs, { encoding: "utf8" });
+	if (trash.status === 0 || !fs.existsSync(dir)) return { ok: true, method: "trash", dir };
+	try {
+		fs.rmSync(dir, { recursive: true, force: true });
+		return { ok: true, method: "remove", dir };
+	} catch (error) {
+		const details = [];
+		if (trash.error) details.push(trash.error.message);
+		const stderr = trash.stderr?.trim();
+		if (stderr) details.push(stderr.split("\n")[0] ?? stderr);
+		const hint = details.length > 0 ? ` (trash: ${details.join(" · ").slice(0, 200)})` : "";
+		return { ok: false, dir, error: `${error instanceof Error ? error.message : String(error)}${hint}` };
+	}
+}
+
+function readRawSessionId(file) {
+	try {
+		const fd = fs.openSync(file, "r");
+		try {
+			const buf = Buffer.alloc(8192);
+			const n = fs.readSync(fd, buf, 0, buf.length, 0);
+			if (n > 0) {
+				const first = buf.toString("utf8", 0, n).split(/\r?\n/)[0];
+				const header = JSON.parse(first);
+				if (header?.type === "session" && typeof header.id === "string") return header.id;
+			}
+		} finally {
+			fs.closeSync(fd);
+		}
+	} catch {}
+	const stem = path.basename(file, ".jsonl");
+	const parts = stem.split("_");
+	return parts[parts.length - 1];
+}
+
+function collectRawSessionFiles(dir, out) {
+	try {
+		for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+			const full = path.join(dir, entry.name);
+			if (entry.isDirectory()) collectRawSessionFiles(full, out);
+			else if (entry.isFile() && entry.name.endsWith(".jsonl")) out.push(full);
+		}
+	} catch {}
+}
+
+function findOrphanRecallDirs(sessionDir, recallBase) {
+	const rawFiles = [];
+	collectRawSessionFiles(sessionDir, rawFiles);
+	const valid = new Set();
+	for (const file of rawFiles) valid.add(sessionCacheName(readRawSessionId(file)));
+	const orphans = [];
+	let entries;
+	try {
+		entries = fs.readdirSync(recallBase, { withFileTypes: true });
+	} catch {
+		return orphans;
+	}
+	for (const entry of entries) {
+		if (!entry.isDirectory()) continue;
+		if (valid.has(entry.name)) continue;
+		orphans.push(path.join(recallBase, entry.name));
+	}
+	orphans.sort();
+	return orphans;
+}
+
 function directChildDirs(sessionDir, files) {
 	const dirs = new Set();
 	for (const file of files) {
@@ -677,7 +783,7 @@ function directChildDirs(sessionDir, files) {
 	return [...dirs];
 }
 
-function simulateCleanup(sessionDir, customDir, sessions) {
+function simulateCleanup(sessionDir, customDir, sessions, recallBase) {
 	const files = sessions.map((session) => path.resolve(session.path));
 	const selectedSet = new Set(files);
 	const wouldRemoveDirs = [];
@@ -689,6 +795,15 @@ function simulateCleanup(sessionDir, customDir, sessions) {
 			} catch {}
 		}
 	}
+	const recallDirs = [];
+	const seenRecall = new Set();
+	for (const session of sessions) {
+		const dir = recallDirFor(session, recallBase);
+		if (!dir || seenRecall.has(dir) || !fs.existsSync(dir)) continue;
+		seenRecall.add(dir);
+		recallDirs.push(dir);
+	}
+	const orphanDirs = findOrphanRecallDirs(sessionDir, recallBase).filter((dir) => !seenRecall.has(dir));
 	const totalBytes = sessions.reduce((sum, session) => sum + session.size, 0);
 	console.log(
 		`Dry run: would remove ${sessions.length} session${sessions.length === 1 ? "" : "s"} (${humanSize(totalBytes)}) from ${displayPath(sessionDir)}`,
@@ -696,10 +811,22 @@ function simulateCleanup(sessionDir, customDir, sessions) {
 	if (wouldRemoveDirs.length > 0) {
 		console.log(`  would remove ${wouldRemoveDirs.length} empty director${wouldRemoveDirs.length === 1 ? "y" : "ies"}`);
 	}
+	if (recallDirs.length > 0) {
+		const recallBytes = recallDirs.reduce((sum, dir) => sum + dirSize(dir), 0);
+		console.log(
+			`  would remove ${recallDirs.length} recall cache director${recallDirs.length === 1 ? "y" : "ies"} (${humanSize(recallBytes)})`,
+		);
+	}
+	if (orphanDirs.length > 0) {
+		const orphanBytes = orphanDirs.reduce((sum, dir) => sum + dirSize(dir), 0);
+		console.log(
+			`  would remove ${orphanDirs.length} orphan recall cache director${orphanDirs.length === 1 ? "y" : "ies"} (${humanSize(orphanBytes)})`,
+		);
+	}
 	console.log("No files were changed.");
 }
 
-function runCleanup(sessionDir, customDir, sessions) {
+function runCleanup(sessionDir, customDir, sessions, recallBase) {
 	const valid = [];
 	const errors = [];
 	for (const session of sessions) {
@@ -713,10 +840,20 @@ function runCleanup(sessionDir, customDir, sessions) {
 
 	const deletedDirs = [];
 	const deletedFiles = [];
+	const deletedRecallDirs = [];
 	for (const session of valid) {
 		const result = removeSessionFile(session.file);
 		if (result.ok) deletedFiles.push(session);
-		else errors.push({ file: session.file, error: result.error });
+		else {
+			errors.push({ file: session.file, error: result.error });
+			continue;
+		}
+		const recallDir = recallDirFor(session, recallBase);
+		if (recallDir && fs.existsSync(recallDir)) {
+			const cached = removeRecallDir(recallDir);
+			if (cached.ok) deletedRecallDirs.push(recallDir);
+			else errors.push({ file: recallDir, error: cached.error });
+		}
 	}
 
 	if (!customDir) {
@@ -732,12 +869,27 @@ function runCleanup(sessionDir, customDir, sessions) {
 		}
 	}
 
+	const deletedOrphanDirs = [];
+	const seenRecall = new Set(deletedRecallDirs);
+	for (const dir of findOrphanRecallDirs(sessionDir, recallBase)) {
+		if (seenRecall.has(dir)) continue;
+		const removed = removeRecallDir(dir);
+		if (removed.ok) deletedOrphanDirs.push(dir);
+		else errors.push({ file: dir, error: removed.error });
+	}
+
 	const totalBytes = deletedFiles.reduce((sum, session) => sum + session.size, 0);
 	console.log(
 		`Removed ${deletedFiles.length} session${deletedFiles.length === 1 ? "" : "s"} (${humanSize(totalBytes)}) from ${displayPath(sessionDir)}`,
 	);
 	if (deletedDirs.length > 0) {
 		console.log(`  removed ${deletedDirs.length} empty director${deletedDirs.length === 1 ? "y" : "ies"}`);
+	}
+	if (deletedRecallDirs.length > 0) {
+		console.log(`  removed ${deletedRecallDirs.length} recall cache director${deletedRecallDirs.length === 1 ? "y" : "ies"}`);
+	}
+	if (deletedOrphanDirs.length > 0) {
+		console.log(`  removed ${deletedOrphanDirs.length} orphan recall cache director${deletedOrphanDirs.length === 1 ? "y" : "ies"}`);
 	}
 	if (errors.length > 0) {
 		for (const item of errors) console.error(`pi-session-clean: failed to remove ${displayPath(item.file)}: ${item.error}`);
@@ -773,6 +925,9 @@ async function main() {
 	const envSessionDir = process.env[config.ENV_SESSION_DIR];
 	const customSessionDir = envSessionDir ? config.expandTildePath(envSessionDir) : settings.getSessionDir();
 	const sessionDir = path.resolve(customSessionDir ?? config.getSessionsDir());
+	const recallBase = process.env.PI_RECALL_DIR
+		? path.resolve(config.expandTildePath(process.env.PI_RECALL_DIR))
+		: path.join(agentDir, "recall", "sessions");
 
 	const keybindings = keybindingModule.KeybindingsManager.create(agentDir);
 	tui.setKeybindings(keybindings);
@@ -837,12 +992,23 @@ async function main() {
 		return;
 	}
 
-	if (opts.dryRun) simulateCleanup(sessionDir, Boolean(customSessionDir), outcome.sessions);
-	else runCleanup(sessionDir, Boolean(customSessionDir), outcome.sessions);
+	if (opts.dryRun) simulateCleanup(sessionDir, Boolean(customSessionDir), outcome.sessions, recallBase);
+	else runCleanup(sessionDir, Boolean(customSessionDir), outcome.sessions, recallBase);
 }
 
-main().catch((error) => {
-	if (error instanceof UsageError) console.error(`pi-session-clean: error: ${error.message}`);
-	else console.error(`pi-session-clean: error: ${error?.stack || error?.message || String(error)}`);
-	process.exit(1);
-});
+if (require.main === module) {
+	main().catch((error) => {
+		if (error instanceof UsageError) console.error(`pi-session-clean: error: ${error.message}`);
+		else console.error(`pi-session-clean: error: ${error?.stack || error?.message || String(error)}`);
+		process.exit(1);
+	});
+}
+
+module.exports = {
+	sessionCacheName,
+	recallDirFor,
+	findOrphanRecallDirs,
+	simulateCleanup,
+	runCleanup,
+	removeRecallDir,
+};
