@@ -1,4 +1,5 @@
 {
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
   "defaultProvider": "deepseek",
   "defaultModel": "deepseek-flash",
   "defaultTools": ["+grep", "+find", "+ls", "+codemode"],
@@ -21,8 +22,14 @@
   "npmCommand": ["bun"],
   "defaultProjectTrust": "always",
   "hideThinkingBlock": true,
+  "theme": "dark",
+  "notices": {
+    "cacheMisses": true
+  },
   "markdown": {
     "showLinkUrls": true
   },
-  "theme": "light/dark"
+  "terminal": {
+    "showTerminalProgress": true
+  }
 }
