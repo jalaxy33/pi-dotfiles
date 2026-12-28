@@ -634,14 +634,20 @@ class CleanupSelector {
 	invalidate() {}
 }
 
-function collectSizes(sessions) {
+function sessionTotalBytes(session, recallBase) {
+	let total = 0;
+	try {
+		total += fs.statSync(session.path).size;
+	} catch {}
+	const dir = recallDirFor(session, recallBase);
+	if (dir && fs.existsSync(dir)) total += dirSize(dir);
+	return total;
+}
+
+function collectSizes(sessions, recallBase) {
 	const sizes = new Map();
 	for (const session of sessions) {
-		try {
-			sizes.set(session.path, fs.statSync(session.path).size);
-		} catch {
-			sizes.set(session.path, 0);
-		}
+		sizes.set(session.path, sessionTotalBytes(session, recallBase));
 	}
 	return sizes;
 }
@@ -804,9 +810,9 @@ function simulateCleanup(sessionDir, customDir, sessions, recallBase) {
 		recallDirs.push(dir);
 	}
 	const orphanDirs = findOrphanRecallDirs(sessionDir, recallBase).filter((dir) => !seenRecall.has(dir));
-	const totalBytes = sessions.reduce((sum, session) => sum + session.size, 0);
+	const totalBytes = sessions.reduce((sum, session) => sum + sessionTotalBytes(session, recallBase), 0);
 	console.log(
-		`Dry run: would remove ${sessions.length} session${sessions.length === 1 ? "" : "s"} (${humanSize(totalBytes)}) from ${displayPath(sessionDir)}`,
+		`Dry run: would remove ${sessions.length} session${sessions.length === 1 ? "" : "s"} (${humanSize(totalBytes)}) from ${displayPath(sessionDir)} and ${displayPath(recallBase)}`,
 	);
 	if (wouldRemoveDirs.length > 0) {
 		console.log(`  would remove ${wouldRemoveDirs.length} empty director${wouldRemoveDirs.length === 1 ? "y" : "ies"}`);
@@ -841,18 +847,27 @@ function runCleanup(sessionDir, customDir, sessions, recallBase) {
 	const deletedDirs = [];
 	const deletedFiles = [];
 	const deletedRecallDirs = [];
+	let freedBytes = 0;
+	let freedRecallBytes = 0;
 	for (const session of valid) {
+		const rawBytes = Number(session.size) || 0;
+		const recallDir = recallDirFor(session, recallBase);
+		const recallBytes = recallDir && fs.existsSync(recallDir) ? dirSize(recallDir) : 0;
 		const result = removeSessionFile(session.file);
-		if (result.ok) deletedFiles.push(session);
-		else {
+		if (result.ok) {
+			deletedFiles.push(session);
+			freedBytes += rawBytes;
+		} else {
 			errors.push({ file: session.file, error: result.error });
 			continue;
 		}
-		const recallDir = recallDirFor(session, recallBase);
 		if (recallDir && fs.existsSync(recallDir)) {
 			const cached = removeRecallDir(recallDir);
-			if (cached.ok) deletedRecallDirs.push(recallDir);
-			else errors.push({ file: recallDir, error: cached.error });
+			if (cached.ok) {
+				deletedRecallDirs.push(recallDir);
+				freedRecallBytes += recallBytes;
+				freedBytes += recallBytes;
+			} else errors.push({ file: recallDir, error: cached.error });
 		}
 	}
 
@@ -870,26 +885,33 @@ function runCleanup(sessionDir, customDir, sessions, recallBase) {
 	}
 
 	const deletedOrphanDirs = [];
+	let freedOrphanBytes = 0;
 	const seenRecall = new Set(deletedRecallDirs);
 	for (const dir of findOrphanRecallDirs(sessionDir, recallBase)) {
 		if (seenRecall.has(dir)) continue;
+		const orphanBytes = dirSize(dir);
 		const removed = removeRecallDir(dir);
-		if (removed.ok) deletedOrphanDirs.push(dir);
-		else errors.push({ file: dir, error: removed.error });
+		if (removed.ok) {
+			deletedOrphanDirs.push(dir);
+			freedOrphanBytes += orphanBytes;
+		} else errors.push({ file: dir, error: removed.error });
 	}
 
-	const totalBytes = deletedFiles.reduce((sum, session) => sum + session.size, 0);
 	console.log(
-		`Removed ${deletedFiles.length} session${deletedFiles.length === 1 ? "" : "s"} (${humanSize(totalBytes)}) from ${displayPath(sessionDir)}`,
+		`Removed ${deletedFiles.length} session${deletedFiles.length === 1 ? "" : "s"} (${humanSize(freedBytes)}) from ${displayPath(sessionDir)} and ${displayPath(recallBase)}`,
 	);
 	if (deletedDirs.length > 0) {
 		console.log(`  removed ${deletedDirs.length} empty director${deletedDirs.length === 1 ? "y" : "ies"}`);
 	}
 	if (deletedRecallDirs.length > 0) {
-		console.log(`  removed ${deletedRecallDirs.length} recall cache director${deletedRecallDirs.length === 1 ? "y" : "ies"}`);
+		console.log(
+			`  removed ${deletedRecallDirs.length} recall cache director${deletedRecallDirs.length === 1 ? "y" : "ies"} (${humanSize(freedRecallBytes)})`,
+		);
 	}
 	if (deletedOrphanDirs.length > 0) {
-		console.log(`  removed ${deletedOrphanDirs.length} orphan recall cache director${deletedOrphanDirs.length === 1 ? "y" : "ies"}`);
+		console.log(
+			`  removed ${deletedOrphanDirs.length} orphan recall cache director${deletedOrphanDirs.length === 1 ? "y" : "ies"} (${humanSize(freedOrphanBytes)})`,
+		);
 	}
 	if (errors.length > 0) {
 		for (const item of errors) console.error(`pi-session-clean: failed to remove ${displayPath(item.file)}: ${item.error}`);
@@ -970,7 +992,7 @@ async function main() {
 			.then((sessions) => {
 				if (settled) return;
 				component.setSessions(sessions);
-				component.setSizes(collectSizes(sessions));
+				component.setSizes(collectSizes(sessions, recallBase));
 				component.finishLoading();
 			})
 			.catch((error) => {
@@ -1011,4 +1033,6 @@ module.exports = {
 	simulateCleanup,
 	runCleanup,
 	removeRecallDir,
+	sessionTotalBytes,
+	collectSizes,
 };
