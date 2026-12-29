@@ -113,6 +113,7 @@ The model may load an advertised [skill](agent/skills/) when its description mat
 | [pi-webtools](https://github.com/jalaxy33/pi-webtools) | Web search and page, document, and repository fetching |
 | [pi-subagent](https://github.com/jalaxy33/pi-subagent) | Interactive subagents without external dependencies |
 | [pi-p2p](https://github.com/jalaxy33/pi-p2p) | Session-to-session messaging on one machine or across machines over tcp+token or ssh |
+| [pi-improve](https://github.com/jalaxy33/pi-improve) | Task-oriented workflows with goal clarification, interruption recovery, and result verification |
 
 ### Safety
 
