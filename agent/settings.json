@@ -17,6 +17,13 @@
     },
     "npm:@jalaxy33/pi-recall"
   ],
+  "compaction": {
+    "modelOverrides": {
+      "cliproxyapi/gpt-6.3-astra": { "reserveTokens": 128384 },
+      "openai-codex/gpt-6.3-astra": { "reserveTokens": 128384 },
+      "openai/gpt-6.3-astra": { "reserveTokens": 128384 }
+    }
+  },
   "defaultThinkingLevel": "high",
   "collapseChangelog": true,
   "npmCommand": ["bun"],
