@@ -3,7 +3,7 @@
     {
       "providers": ["cliproxyapi", "openai-codex", "openai"],
       "models": ["^gpt-6\\.3-astra$"],
-      "override": { "contextWindow": 400000 }
+      "override": { "contextWindow": 640000 }
     }
   ],
   "providers": {
